@@ -78,7 +78,7 @@ https://github.com/kijitora-no-hito/world_simulator
 ずんだもんが物理シミュレーションで比べた結果を、2分にまとめたのだ。
 
 ▼ 計算方法の解説つきフル版
-https://youtu.be/2AjW2jZ2HZ0
+https://youtu.be/_DqXS5HxiFg
 
 ▼ 目次
 0:00 ふつうの傘と、傾ける作戦

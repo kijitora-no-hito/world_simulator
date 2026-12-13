@@ -1,6 +1,6 @@
 # YouTube 投稿用テキスト
 
-`【】` で囲んだ `★` の箇所は投稿前に埋めるか、行ごと消す。チャプターの時刻は `script.md` / `script_digest.md` の場面開始時刻から取った(YouTube の条件に合わせ、10 秒未満の場面は前後とまとめた)。
+アップロードは `python upload_youtube.py --edition full|digest` で行う(非公開で登録される。公開は YouTube Studio で)。チャプターの時刻は `script.md` / `script_digest.md` の場面開始時刻から取った(YouTube の条件に合わせ、10 秒未満の場面は前後とまとめた)。
 
 ## フル版
 
@@ -77,7 +77,8 @@ https://github.com/kijitora-no-hito/world_simulator
 あの傘の形、ほんとうに最適なのか？
 ずんだもんが物理シミュレーションで比べた結果を、2分にまとめたのだ。
 
-【★ フル版を公開したら: ▼ 計算方法の解説つきフル版  https://…】
+▼ 計算方法の解説つきフル版
+https://youtu.be/2AjW2jZ2HZ0
 
 ▼ 目次
 0:00 ふつうの傘と、傾ける作戦

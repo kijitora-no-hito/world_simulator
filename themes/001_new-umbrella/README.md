@@ -174,6 +174,18 @@ python -m venv .venv
 - **BGM**: 曲ファイルはリポジトリに入れない。`config/video.local.yaml`(git 管理外)に場所を書く。フル版はまとめの場面から曲の 127 秒目に切り替える。ここがサビかどうかは音の解析による推定で、聴いて確認していない(候補は 127 / 206 / 150.5 秒。`chorus_start` で変えられる)。
 - **必要なもの**: ffmpeg、起動中の VOICEVOX エンジン(`http://127.0.0.1:50021`)、Blender(`tools/` に置いたポータブル版を自動で探す)。設定は `config/video.yaml`。
 
+### YouTube へのアップロード
+
+```
+..\..\.venv\Scripts\python -m pip install -e ..\..[upload]            # 初回だけ
+..\..\.venv\Scripts\python upload_youtube.py --edition full --dry-run  # 送る内容とチャンネルの確認だけ
+..\..\.venv\Scripts\python upload_youtube.py --edition full            # 非公開でアップロード
+```
+
+- タイトル・概要欄・タグは `youtube.md` から読み、サムネイルも設定する。
+- 動画は必ず**非公開**で登録される。音と映像を YouTube Studio で確認してから、人が公開に切り替える。
+- Google Cloud の OAuth クライアントの JSON を、リポジトリ直下の `secrets/youtube_client.json`(git 管理外)に置く。初回はブラウザで許可する。
+
 ### クレジット(動画の公開時に必ず表記する)
 
 - 音楽: 魔王魂(https://maou.audio/ 。利用規約によりクレジット表記が必須、曲単体の再配布は禁止)。使用曲は Shining Star。

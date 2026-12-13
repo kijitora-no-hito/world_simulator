@@ -12,6 +12,7 @@ dependencies = ["numpy", "scipy", "matplotlib", "pyyaml"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+upload = ["google-api-python-client", "google-auth-oauthlib"]
 
 [tool.setuptools.packages.find]
 include = ["common*"]

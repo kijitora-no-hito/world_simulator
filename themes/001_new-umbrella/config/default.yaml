@@ -1,0 +1,115 @@
+# テーマ001「新しい傘を考える」実験パラメータ
+# 座標系: 風は +x 方向に吹く。人は風上(-x)を向いて立つ/歩く。z が上。
+# このテーマのシミュレーションは決定論的(乱数を使わない)なのでシードは不要。
+
+rain:
+  rate_mm_h: 10.0        # 雨量(やや強い雨)
+  d_min_mm: 0.4
+  d_max_mm: 5.0
+  n_bins: 8              # 雨粒径のビン数
+
+person:
+  walk_speed: 0.0        # 風上へ歩く速さ [m/s]。相対風速に加算される
+  hand: [-0.15, 0.0, 1.15]   # 傘を持つ手の位置(体の少し前)
+  mass_kg: 70.0
+
+wetting:
+  wind_speeds: [0, 2, 4, 6, 8, 10, 12]   # 体の高さでの風速 [m/s]
+  tilts_deg: [0, 15, 30, 45, 60]         # 傘を風上へ傾ける角度の候補
+  shaft_length: 0.85
+  shapes:
+    standard:
+      label: "標準傘 (直径1.0m)"
+      R: 0.50
+      H: 0.25
+      max_tilt: 60
+    large:
+      label: "大型傘 (直径1.3m)"
+      R: 0.65
+      H: 0.30
+      max_tilt: 60
+    dome:
+      label: "深型ドーム傘"
+      R: 0.425
+      H: 0.55
+      max_tilt: 0
+    skirt:
+      label: "風上スカート傘"
+      R: 0.50
+      H: 0.25
+      stretch: 0.2          # 風上側の張り出し率
+      skirt_length: 1.0     # 風上側に垂らす透明カーテンの長さ [m]
+      skirt_windward_only: true
+      max_tilt: 15
+    fullbody:
+      label: "全身カプセル傘"
+      R: 0.50
+      H: 0.25
+      skirt_length: 1.45    # 全周に垂らす(下端 z=0.3m)
+      skirt_windward_only: false
+      max_tilt: 0
+
+flow:            # 2次元格子ボルツマン法(定性的な流れ場)
+  nx: 520
+  ny: 260
+  height_m: 4.0
+  x_origin_m: 3.0      # 人の位置(入口からの距離)
+  u_lattice: 0.08
+  tau: 0.56
+  steps: 6000
+  average_from: 3000
+  wind_speeds: [5, 10]
+
+airjet:
+  slot_widths: [0.005, 0.05] # 噴射スリット幅 [m](細く速い噴流 / 太く遅い噴流)
+  slot_length: 1.57          # 風上側半周 [m]
+  fan_efficiency: 0.5        # ファン+モーター+ダクトの総合効率(仮定)
+  jet_speeds: [0, 10, 20, 30, 40, 60, 80]
+  jet_angles_deg: [0, 30, 60, 90]   # 0=真下, 90=水平に風上向き
+  wind_speeds: [5, 10]
+  battery_wh_per_kg: 200     # パックレベルのエネルギー密度(仮定)
+  use_minutes: 30
+
+flight:
+  payload_kg: 70.0
+  frame_kg: 8.0
+  motor_kw_per_kg: 4.0       # モーター+ESC+ローターの比出力(仮定)
+  battery_wh_per_kg: 200
+  reserve: 0.2
+  figure_of_merit: 0.65
+  drive_efficiency: 0.85
+  climb_rate: 5.0
+  descent_rate: 3.0
+  cruise_speed: 15.0
+  cruise_distance_m: 5000
+  rotor_diameters: [0.3, 1.0, 1.3, 2.0, 3.0, 5.0]
+  missions:
+    low:   {label: "低空ホップ (高度50m)", top_m: 50}
+    nimbo: {label: "乱層雲の上 (4,000m)", top_m: 4000}
+    cumulo: {label: "積乱雲の上 (12,000m)", top_m: 12000}
+
+structure:
+  n_ribs: 8
+  stretcher_joint_ratio: 0.45
+  cp_concave: 1.4            # 風を内側に受けたときの圧力係数(半球カップ相当)
+  cd_convex: 0.4             # 凸面で風を受けたとき
+  cd_side: 0.8               # 直立した傘を横から見たとき(仮定)
+  cd_skirt: 1.2              # カーテン部(平板/円筒相当)
+  hold_force_limit_n: 30     # 片手で持ち続けられる力の目安(仮定)
+  rib_materials:
+    steel:  {label: "鋼 φ3.0",   d: 0.0030, E: 200.0e+9, strength: 600.0e+6, density: 7850}
+    gfrp:   {label: "GFRP φ4.0", d: 0.0040, E: 40.0e+9,  strength: 600.0e+6, density: 1900}
+    cfrp:   {label: "CFRP φ4.0", d: 0.0040, E: 120.0e+9, strength: 1200.0e+6, density: 1600}
+  wind_speeds: [5, 10, 15, 20]
+
+skirt_sweep:               # 風上スカート傘のカーテン長さを振る
+  lengths: [0.0, 0.25, 0.5, 0.75, 1.0]
+  wind_speeds: [6, 10]
+  tilts_deg: [0, 15]
+
+raincoat:                  # 下半身レインコートの展開(布の鎖モデル、奥行き1mあたり)
+  length: 0.80
+  areal_density: 0.08      # 布の面密度 [kg/m^2](薄手ナイロン相当、仮定)
+  hem_masses: [0.0, 0.1, 0.3]   # 裾の錘 [kg/m]
+  wind_speeds: [5, 10]
+  wake_factor: 0.3         # 体の陰で風下側の布に当たる風速の倍率(仮定)

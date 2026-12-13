@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "world-simulator-common"
+version = "0.1.0"
+description = "空想実証実験のための共通ツール(シミュレーション・レポート・動画)"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy", "scipy", "matplotlib", "pyyaml"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["common*"]
+
+[tool.pytest.ini_options]
+testpaths = ["common/tests", "themes"]

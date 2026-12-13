@@ -1,0 +1,49 @@
+# 動画の設定。BGM の曲ファイルの場所は video.local.yaml に書く(git に入れない)。
+fps: 30
+
+narration:
+  speaker: 3                   # VOICEVOX の話者 ID(3 = ずんだもん ノーマル)
+  credit: "VOICEVOX:ずんだもん"   # 動画の最後と README に出すクレジット
+  speed: 1.15
+  gain: 1.0
+  base_url: "http://127.0.0.1:50021"
+
+bgm:
+  credit: "音楽：魔王魂"
+  gain: 0.20                   # ナレーションが無い間の音量
+  duck_gain: 0.07              # ナレーション中の音量
+  fade_out: 3.0
+  chorus_scene: "ranking"      # この場面の頭から曲のサビへ切り替える
+  chorus_crossfade: 0.8
+  chorus_boost: 1.6            # サビの間の音量倍率(gain に掛かる)
+  # chorus_source(元の曲ファイル)と chorus_start(サビの開始秒)は video.local.yaml に書く
+  # intro / body は video.local.yaml に書く。例:
+  #   bgm:
+  #     intro: "D:/path/to/track.intro.ogg"   # 省略可
+  #     body: "D:/path/to/track.loop.ogg"     # 動画の長さに足りなければ繰り返す
+
+character:                     # 画面右下の解説役(セリフごとのポーズ・表情は make_video.py の ACT)
+  mode: "3d"                   # "3d" = 3Dモデルを Blender で描画 / "png" = 立ち絵
+  model: "../../common/zundamon_3d/extracted/Zundamon_2025_VRM09A.vrm"
+  rig: "../../common/video/narrator_zundamon.json"
+  size_3d: [700, 700]          # 描画する連番画像の大きさ
+  scale_3d: 1.0
+  x_3d: 0.875                  # 画面の左右位置(0〜1、画像の中心)
+  scene_x_3d: {method: 0.925}  # 場面ごとの位置と大きさ(スライドを隠さないよう右へ寄せて小さく)
+  scene_scale_3d: {method: 0.85}
+  frame_step: 1                # 何フレームおきに描画するか(2 なら半分の枚数)
+  # 3D が使えないときの立ち絵
+  dir: "../../common/zundamon_png"
+  pattern: "zunmon{:03d}.png"
+  height: 0.52
+  scene_height: {ranking: 0.40}
+  credit: "キャラクター：ずんだもん"
+
+wet3d:                         # 学会発表の場面で見せる 3D CG(濡れ方の計算結果を Blender で描画)
+  wind: 8.0
+  drop_mm: 2.0                 # 雨の線に使う粒径(体の色は全粒径の合計)
+  n_streaks: 700
+  slow: 0.35                   # 雨の線の再生速度(実際の何倍か)
+  size: [960, 628]
+  frames: 180                  # 6 秒でカメラが行って戻る
+  camera: {az0: -150, az1: -100, elev: 14, dist: 4.9}

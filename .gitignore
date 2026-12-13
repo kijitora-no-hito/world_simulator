@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+themes/*/outputs/
+*.local.yaml
+common/zundamon_png/
+common/zundamon_3d/
+tools/
+CLAUDE.md

@@ -1,0 +1,219 @@
+# テーマ002 最強の通勤手段 — 地域と評価の設定
+# 手段ごとのパラメータは modes.yaml。出典の一覧は ../sources.md。
+# 印: [一次] 官公庁・事業者の資料で確認 / [二次] 記事などで確認 / [仮定] 根拠の無い置き値
+
+seed: 20261213
+
+commuter:
+  work_days_per_year: 240
+  sim_years: 50            # 240 日 × 50 年分の日を作り、1 年あたりに直す
+  min_avail: 0.5           # 使える日がこれ未満の手段は、順位に入れず別枠で示す
+
+# 金額換算の係数
+valuation:
+  central:
+    time_yen_per_hour: 2000   # 国交省 費用便益分析マニュアル(令和7年8月)乗用車 43.74 円/分・台を、1 台 1.3 人として 1 人あたりに直した概数 [一次+仮定]
+    vsl_yen: 6.01e+8          # 公共事業評価の技術指針(令和6年9月)死亡の人的損失 6.01 億円 [一次]
+    usable_discount: 0.5      # 移動中に読書などができる時間は、損失を半分と数える [仮定]
+    co2_yen_per_t: 2891       # 同指針 10,600 円/t-C を CO2 に換算 [二次]
+    fatigue_per_met_hour: 0.4 # 疲労: 体を動かす時間を、運転(2.0 MET)より 1 MET きついごとに 0.4 倍ぶん余計に数える。
+                              # 徒歩(3.5 MET)が 1.6 倍、自転車(6.1 MET)が 2.6 倍になり、交通の研究の値(徒歩 1.5〜2.0 倍、自転車 1.8〜3 倍)の範囲に入る [二次+仮定]
+  grid:
+    time_yen_per_hour: [1000, 2000, 4000]
+    vsl_yen: [2.26e+8, 6.01e+8, 10.77e+8]   # 旧指針 / 現行 / 内閣府調査の別前提
+    fatigue_per_met_hour: [0.0, 0.2, 0.4, 0.6]   # 疲労の重みを振る(0 は疲労を数えない)
+
+# 使えない日と、片道しか使えない手段の帰りに使う手段の候補
+fallback_candidates: [train, bus, car, taxi, walk]
+
+regions:
+  urban:
+    name: 都市部
+    distance_km: 8.0
+    elevation_drop_m: 0.0
+    detour_factor: 1.3          # 道のり ÷ 直線距離 [仮定]
+    # 道路: 令和3年度 道路交通センサス 混雑時旅行速度 [一次]
+    road_speed_kmh: 13.9        # 東京都特別区 一般道路計
+    road_sigma: 0.15            # 日ごとのばらつき(対数正規) [仮定]
+    rain_slow: 1.1              # [仮定]
+    snow_slow: 1.4              # [仮定]
+    signal_factor: 0.65         # 自転車などの、信号による平均速度の低下。都市部の実測 約 14.5 km/h(土木学会 2011)に合わせた [二次+仮定]
+    busy_roads: true
+    traffic_flow_veh_h: 600     # ヒッチハイクで目の前を通る車 [仮定]
+    car_park_min: 8             # 駐車場に入れて歩く時間 [仮定]
+    parking_yen_per_month: 35000   # 23 区の月極 3〜4 万円 [二次]
+    bike_parking_yen_per_month: 2500   # [仮定]
+    transit: {rail: true, bus: true, rail_headway_min: 4, bus_headway_min: 8}   # [仮定]
+    rail_speed_kmh: 32          # 都心 20 km 圏の朝の表定速度 32〜49 km/h の下側 [二次]
+    rail_fare_yen: 220          # JR 東日本 IC 7〜10 km(2026-03 改定) [二次]
+    rail_transfer_min: 5        # 乗り換え 1 回 [仮定]
+    rail_delay_prob: 0.5        # 東京圏 46 路線平均: 平日 20 日中 10 日で遅延証明書(令和6年度) [一次]
+    rail_delay_mean_min: 10     # 10 分以下 6.3 日、10〜30 分 3.0 日、30 分超 0.5 日から概算。路線の最大遅延なので多めの見積もり [一次+仮定]
+    rail_usable_frac: 0.3       # 混雑率 143% の車内で使える時間 [仮定]
+    station_access_km: 0.6      # [仮定]
+    station_egress_km: 0.4      # [仮定]
+    bus_speed_kmh: 10.5         # 都営バスの平均(令和6年度) [二次]
+    bus_access_km: 0.3          # [仮定]
+    taxi_tariff: tokyo
+    taxi_wait_min: 5            # [仮定]
+    taxi_slow_frac: 0.25        # 時速 10 km 以下で走る時間の割合 [仮定]
+    heliport_home_km: 3.0       # 離着陸の許可が取れる場所まで [仮定]
+    heliport_work_km: 3.0       # [仮定]
+    airfield_km: 20.0           # 降下用の飛行機に乗る飛行場まで [仮定]
+    landing_site_km: 1.0        # 降りられる広場から職場まで [仮定]
+    river_to_work: false
+    river_ok_prob: 0.0
+    rent_gap_yen_per_month: 30000   # 職場の隣に住む場合の家賃の増加。23 区ワンルーム平均 9.3 万円と外側の区の差 [二次+仮定]
+    # 気象: 気象庁平年値(1991〜2020) 東京 [一次]
+    rain_prob: 0.28             # 降水 1 mm 以上 102.5 日/年
+    snow_days_per_year: 2.8     # 積雪 1 cm 以上
+    wind_scale_ms: 3.3          # 平均風速 2.9 m/s になるワイブル分布(形状 2)の尺度
+    # 月別の平年値(1〜12 月、1991〜2020) 東京 [一次]。汗の計算に使う
+    temp_mean_c: [5.4, 6.1, 9.4, 14.3, 18.8, 21.9, 25.7, 26.9, 23.3, 18.0, 12.5, 7.7]
+    temp_min_c: [1.2, 2.1, 5.0, 9.8, 14.6, 18.5, 22.4, 23.5, 20.3, 14.8, 8.8, 3.8]
+    humidity_pct: [51, 52, 57, 62, 68, 75, 76, 74, 75, 71, 64, 56]
+    temp_sd_c: 3.0              # 日ごとのばらつき [仮定]
+  suburb:
+    name: 郊外都市
+    distance_km: 20.0
+    elevation_drop_m: 0.0
+    detour_factor: 1.3
+    road_speed_kmh: 17.5        # 都心側 8 km を 14 km/h、郊外側 12 km を 21 km/h(東京都市郡部・埼玉の DID とその他市街部)として按分 [一次+仮定]
+    road_sigma: 0.15
+    rain_slow: 1.1
+    snow_slow: 1.4
+    signal_factor: 0.75         # [仮定]
+    busy_roads: true
+    traffic_flow_veh_h: 500     # [仮定]
+    car_park_min: 8
+    parking_yen_per_month: 35000   # 職場は都心
+    bike_parking_yen_per_month: 2500
+    transit: {rail: true, bus: true, rail_headway_min: 8, bus_headway_min: 15}
+    rail_speed_kmh: 40          # [二次]
+    rail_fare_yen: 341          # JR 東日本 IC 16〜20 km [二次]
+    rail_transfer_min: 5
+    rail_delay_prob: 0.5
+    rail_delay_mean_min: 10
+    rail_usable_frac: 0.5       # [仮定]
+    station_access_km: 1.5      # [仮定]
+    station_egress_km: 0.5
+    bus_speed_kmh: 13.0         # 幹線系統の例 12〜13 km/h [二次]
+    bus_access_km: 0.3
+    taxi_tariff: tokyo
+    taxi_wait_min: 8
+    taxi_slow_frac: 0.2
+    heliport_home_km: 2.0
+    heliport_work_km: 3.0
+    airfield_km: 25.0
+    landing_site_km: 1.0
+    river_to_work: false
+    river_ok_prob: 0.0
+    rent_gap_yen_per_month: 65000   # [仮定]
+    rain_prob: 0.28
+    snow_days_per_year: 2.8
+    wind_scale_ms: 3.3
+    # 月別の平年値(1〜12 月、1991〜2020) 東京 [一次]。汗の計算に使う
+    temp_mean_c: [5.4, 6.1, 9.4, 14.3, 18.8, 21.9, 25.7, 26.9, 23.3, 18.0, 12.5, 7.7]
+    temp_min_c: [1.2, 2.1, 5.0, 9.8, 14.6, 18.5, 22.4, 23.5, 20.3, 14.8, 8.8, 3.8]
+    humidity_pct: [51, 52, 57, 62, 68, 75, 76, 74, 75, 71, 64, 56]
+    temp_sd_c: 3.0              # 日ごとのばらつき [仮定]
+  rural:
+    name: 田舎
+    distance_km: 20.0
+    elevation_drop_m: 0.0
+    detour_factor: 1.3
+    road_speed_kmh: 34.9        # 全国 平地部 [一次]
+    road_sigma: 0.08            # [仮定]
+    rain_slow: 1.05
+    snow_slow: 1.4
+    signal_factor: 0.9          # [仮定]
+    busy_roads: false
+    traffic_flow_veh_h: 200     # [仮定]
+    car_park_min: 2
+    parking_yen_per_month: 0    # 職場の駐車場が無料 [仮定]
+    bike_parking_yen_per_month: 0
+    transit: {rail: false, bus: true, rail_headway_min: null, bus_headway_min: 60}
+    bus_speed_kmh: 26.0         # 道路の速度 × 0.76(都営バスと特別区の道路速度の比) [仮定]
+    bus_access_km: 0.5
+    taxi_tariff: regional
+    taxi_wait_min: 15
+    taxi_slow_frac: 0.05
+    heliport_home_km: 0.5
+    heliport_work_km: 0.5
+    airfield_km: 30.0
+    landing_site_km: 0.2
+    river_to_work: false
+    river_ok_prob: 0.0
+    rent_gap_yen_per_month: 5000    # [仮定]
+    rain_prob: 0.30             # 長野 109.6 日/年 [一次]
+    snow_days_per_year: 10      # [仮定]
+    wind_scale_ms: 2.8          # 長野 平均 2.5 m/s [一次]
+    # 月別の平年値(1〜12 月、1991〜2020) 長野 [一次]。汗の計算に使う
+    temp_mean_c: [-0.4, 0.4, 4.3, 10.6, 16.4, 20.4, 24.3, 25.4, 21.0, 14.4, 7.9, 2.3]
+    temp_min_c: [-3.9, -3.7, -0.5, 4.9, 10.9, 16.1, 20.5, 21.5, 17.2, 10.3, 3.4, -1.5]
+    humidity_pct: [79, 74, 68, 61, 63, 71, 75, 73, 74, 75, 76, 79]
+    temp_sd_c: 3.0              # 日ごとのばらつき [仮定]
+  mountain:
+    name: 山間部
+    distance_km: 15.0
+    elevation_drop_m: 400.0     # 家が上、職場が下
+    detour_factor: 1.3
+    road_speed_kmh: 35.0        # 全国 山地部 36.6、長野県 山地部 35.1(幹線道路の値で、細い山道はこれより遅い) [一次]
+    road_sigma: 0.08
+    rain_slow: 1.05
+    snow_slow: 1.4
+    signal_factor: 0.95
+    busy_roads: false
+    traffic_flow_veh_h: 30      # [仮定]
+    car_park_min: 2
+    parking_yen_per_month: 0
+    bike_parking_yen_per_month: 0
+    transit: {rail: false, bus: false, rail_headway_min: null, bus_headway_min: null}
+    taxi_tariff: regional
+    taxi_wait_min: 20           # 町から呼ぶ [仮定]
+    taxi_slow_frac: 0.0
+    heliport_home_km: 0.3
+    heliport_work_km: 1.0
+    airfield_km: 50.0
+    landing_site_km: 0.2
+    river_to_work: true
+    river_len_factor: 1.3       # 川の長さ ÷ 道のり [仮定]
+    river_manning_n: 0.05       # 山地流路 0.03〜0.05(河川砂防技術基準を引用した論文) [二次]
+    river_depth_m: 0.5          # [仮定]
+    river_weirs: 4              # 途中で担いで越える堰の数 [仮定]
+    river_ok_prob: 0.7          # 増水・渇水でない日 [仮定]
+    rent_gap_yen_per_month: 40000   # 持ち家から町の賃貸へ [仮定]
+    rain_prob: 0.39             # 高山 144.1 日/年 [一次]
+    snow_days_per_year: 70      # 高山 積雪 1 cm 以上 70.2 日 [一次]
+    wind_scale_ms: 1.9          # 高山 平均 1.7 m/s。盆地の観測所の値で、斜面の上は違う [一次]
+    # 月別の平年値(1〜12 月、1991〜2020) 高山 [一次]。汗の計算に使う
+    temp_mean_c: [-1.2, -0.6, 3.4, 9.7, 15.6, 19.7, 23.5, 24.4, 20.0, 13.5, 7.1, 1.6]
+    temp_min_c: [-4.8, -4.9, -1.6, 3.4, 9.4, 14.9, 19.4, 20.1, 15.9, 9.2, 2.9, -1.7]
+    humidity_pct: [82, 78, 73, 68, 68, 74, 78, 77, 79, 81, 82, 84]
+    temp_sd_c: 3.0              # 日ごとのばらつき [仮定]
+
+# group: ordinary = ふつうの手段 / other = その他 / no_commute = 通勤しない系
+modes:
+  - {id: walk, name: 徒歩, group: ordinary}
+  - {id: bicycle, name: 自転車, group: ordinary}
+  - {id: motorcycle, name: 二輪車(125cc), group: ordinary}
+  - {id: bus, name: バス, group: ordinary}
+  - {id: train, name: 電車, group: ordinary}
+  - {id: car, name: 自家用車, group: ordinary}
+  - {id: hitchhike, name: ヒッチハイク}
+  - {id: kick_scooter, name: キックボード}
+  - {id: e_scooter, name: 電動キックボード}
+  - {id: horse, name: 馬}
+  - {id: dog_sled, name: 犬ぞり}
+  - {id: paraglider, name: パラグライダー}
+  - {id: helicopter, name: ヘリコプター}
+  - {id: parachute, name: パラシュート降下}
+  - {id: raft, name: 川下り(いかだ)}
+  - {id: human_cannon, name: 人間大砲}
+  - {id: e_bike, name: 電動アシスト自転車}
+  - {id: running, name: ランニング}
+  - {id: taxi, name: タクシー}
+  - {id: zipline, name: ジップライン}
+  - {id: ski, name: スキー}
+  - {id: remote_work, name: 在宅勤務, group: no_commute}
+  - {id: move_next_door, name: 職場の隣に引っ越す, group: no_commute}

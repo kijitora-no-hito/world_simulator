@@ -8,6 +8,7 @@
 | 番号 | テーマ | 内容 |
 |---|---|---|
 | 001 | [新しい傘を考える](themes/001_new-umbrella/) | 風の日に下半身が濡れない傘は作れるか。形状・全身カバー・空気噴射・飛行・レインコートを、濡れ方・風荷重・電力で比較 |
+| 002 | [最強の通勤手段を考える](themes/002_strongest-commute/) | 徒歩から人間大砲まで、都市部・郊外都市・田舎・山間部で所要時間・コスト・事故・運動の効果・汗と疲労を 1 年分の計算で比較 |
 
 ## 構成
 
@@ -25,7 +26,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e .[dev]
 .venv\Scripts\python -m pytest
 
-cd themes_new-umbrella
+cd themes\001_new-umbrella
 ..\..\.venv\Scripts\python run.py
 ```
 

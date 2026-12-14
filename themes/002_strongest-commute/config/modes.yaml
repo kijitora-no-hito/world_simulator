@@ -1,0 +1,284 @@
+# テーマ002 手段ごとのパラメータ
+# 印: [一次] 官公庁・事業者の資料で確認 / [二次] 記事などで確認 / [仮定] 根拠の無い置き値。出典の一覧は ../sources.md。
+# 金額は 2026 年の円。ドルは 150 円、ユーロは 160 円で換算 [仮定]。
+
+walk:
+  flat_kmh: 4.8             # 不動産表示の 80 m/分。日常の実測 1.30 m/s(4.7 km/h)とほぼ同じ [二次]
+  shoes_yen_per_km: 5       # [仮定]
+
+running:
+  flat_kmh: 9.7             # Garmin 利用者の平均 男 10.3、女 9.2 km/h [二次]
+  change_min: 10            # 着替え・汗の始末(片道あたり) [仮定]
+  gear_yen_per_km: 19       # 靴 15,000 円を 800 km で履きつぶす [仮定]
+
+bicycle:
+  power_w: 100              # こぐ出力。平地で時速 22 km になる [仮定]
+  mass_kg: 85
+  crr: 0.006                # [仮定]
+  cda: 0.5                  # [仮定]
+  cap_kmh: 28
+  rain_slow: 1.1            # [仮定]
+  park_min: 3               # [仮定]
+  fine_yen_per_trip: 0.6    # 20 年に 1 回、反則金 6,000 円(信号無視・右側通行の額)を払うとした期待値 [一次+仮定]
+  fixed: {車体(年割り): 6000, 整備: 5000}   # 4 万円を 7 年 [仮定]
+
+e_bike:
+  power_w: 90
+  motor_max_w: 250
+  mass_kg: 95
+  crr: 0.006
+  cda: 0.5
+  cap_kmh: 26
+  rain_slow: 1.1
+  park_min: 3
+  exercise_share: 0.7       # 補助のぶん運動が軽い [仮定]
+  energy_yen_per_km: 0.2    # [仮定]
+  fine_yen_per_trip: 0.6
+  fixed: {車体(年割り): 21000, 電池交換(年割り): 10000, 整備: 7000}   # 出荷単価 10.8 万円(2025)から小売 15 万円を 7 年 [二次+仮定]
+
+motorcycle:
+  congestion_immunity: 0.3  # 渋滞の影響を受けない割合 [仮定]
+  gear_min: 4               # ヘルメット・雨具・駐輪 [仮定]
+  fuel_km_per_l: 40         # [仮定](カタログ値は未確認)
+  co2_g_per_km: 58          # ガソリン 2.32 kg-CO2/L ÷ 燃費
+  fine_yen_per_trip: 0.7    # 自家用車と同じ頻度、反則金 7,000 円 [一次+仮定]
+  parking_share: 0.15       # 車の駐車場代に対する割合 [仮定]
+  fixed: {車体(年割り): 38000, 税・保険: 30000, 整備: 15000}   # PCX 379,500 円を 10 年 [二次+仮定]
+
+car:
+  fuel_km_per_l: 15         # 新車の WLTC 平均 19.89 km/L(令和6年度)の 75% [一次+仮定]
+  fuel_yen_per_l: 171.8     # レギュラー全国平均 2026-12-07 [一次]
+  co2_g_per_km: 155         # 2.32 kg-CO2/L ÷ 燃費。1 人乗り
+  fine_yen_per_trip: 0.9    # 反則告知 387 万件 ÷ 免許保有 8,174 万人 = 年 4.7%、反則金 9,000 円 [一次]
+  fixed: {車体(年割り): 154000, 自動車税: 30500, 車検(年割り): 50000, 任意保険: 60000, タイヤ・油脂: 20000}
+  # 自動車税は 1.0〜1.5 L [一次]。車体は 200 万円を 13 年。車検・保険・タイヤは [仮定]
+
+taxi:
+  usable_frac: 0.7          # [仮定]
+  tariffs:
+    tokyo: {base_yen: 500, base_km: 1.0, step_m: 232, step_yen: 100, time_step_s: 85, pickup_yen: 400}
+    # 東京特別区・武三(2026-04-20〜) [一次]。迎車 400 円は [仮定]
+    regional: {base_yen: 700, base_km: 1.06, step_m: 200, step_yen: 100, time_step_s: 85, pickup_yen: 300}
+    # 長野地区(2026-09-28〜) [一次]。時間加算と迎車は [仮定]
+
+bus:
+  stop_wait_min: 3          # [仮定]
+  usable_frac: 0.4          # [仮定]
+  co2_g_per_km: 57          # 国交省 2024 年度 [一次]
+  base_yen: 210             # 都営バス [二次]
+  base_km: 2.0              # ここから先は距離で加算 [仮定]
+  yen_per_km: 30            # [仮定]
+  pass_fares_per_year: 540  # 定期 1 か月 = 運賃 45 回分 [仮定]
+
+train:
+  co2_g_per_km: 17          # 国交省 2024 年度 [一次]
+  pass_fares_per_year: 302  # 横浜〜東京の 6 か月定期 79,650 円 ÷ IC 運賃 528 円 × 2 [二次]
+
+hitchhike:
+  pickup_prob: 0.003        # 1 台が乗せてくれる確率。日本の体験談の平均待ち約 1 時間に合うよう置いた。フランスの実験では 3〜7% [二次+仮定]
+  evening_wait_factor: 1.5  # 夜は止まってもらいにくい [仮定]
+  walk_km: 0.8              # 止めやすい場所まで + 降ろされた場所から [仮定]
+
+kick_scooter:
+  flat_kmh: 10              # 発進停止ありで 8〜13 km/h [二次]
+  max_grade: 0.02           # これより急な上りは押して歩く [仮定]
+  rain_slow: 1.2
+  fine_yen: 50000           # 道路交通法 120 条 1 項 10 号の上限 [一次]
+  caught_prob_per_trip: 0.0005   # [仮定]。交通のひんぱんな道路で禁止行為に当たる場合がある、という扱い
+  fixed: {本体(年割り): 5000}
+
+e_scooter:
+  motor_w: 500              # 定格 0.6 kW 以下 [一次]
+  mass_kg: 90
+  crr: 0.015
+  cda: 0.6
+  cap_kmh: 20               # [一次]
+  range_km: 30              # [仮定]
+  range_margin: 0.8
+  rain_ok: false            # [仮定]
+  park_min: 2
+  energy_yen_per_km: 0.3
+  co2_g_per_km: 7           # [仮定]
+  fine_yen_per_trip: 0.6    # 自転車と同じ。20 年に 1 回だけ。実質「交通ルールを守り続ける」前提
+  ticket_yen: 6000          # 信号無視・通行区分違反の反則金(警視庁) [一次]。動画で「差は反則金の何回ぶんか」を示すのに使う
+  fixed: {車体(年割り): 37500, 自賠責・税: 9000}   # 7〜20 万円 → 15 万円を 4 年 [二次+仮定]
+
+horse:
+  cruise_kmh: 10            # 常歩 7 と速歩 13 km/h の混合 [二次]
+  cap_kmh: 13
+  mass_kg: 570
+  crr: 0.03                 # 坂での速度低下を出すための等価な抵抗 [仮定]
+  cda: 1.2
+  tack_min: 15              # 馬装・手入れ(片道あたり) [仮定]
+  care_min_day: 90          # 毎日の世話。読者調査では騎乗込みで 2〜3 時間が最多 [二次+仮定]
+  fine_yen_per_trip: 0.0
+  parking_share: 2.0        # 職場に馬をつなぐ場所。車の駐車場代の 2 倍 [仮定]
+  fixed: {馬(年割り): 67000, 飼料・厩舎: 840000, 装蹄: 198000, 獣医: 375000}
+  # 飼料・厩舎は預託料の下限 月 7 万円で代用。装蹄 月 16,500 円。獣医は米国の最低年 2,500 ドル。馬は 100 万円を 15 年 [二次+仮定]
+
+dog_sled:
+  cruise_kmh: 13            # 長距離の平均 約 8 mph [二次]
+  cap_kmh: 19
+  mass_kg: 110              # 人 + そり
+  crr: 0.05                 # [仮定]
+  cda: 0.8
+  harness_min: 20           # [仮定]
+  care_min_day: 60          # [仮定]
+  fixed: {犬 6 頭の飼育: 2480000, そり(年割り): 22500}   # 犬 1 頭 年 413,416 円(2025、日本の犬全般)× 6 [二次]
+
+ski:
+  power_w: 60               # 平地で時速 8 km(中級 6〜9 km/h)になる推進の出力 [二次+仮定]
+  mass_kg: 80
+  mu_snow: 0.03             # 0.005〜0.035 [二次]
+  cda: 0.6
+  cap_kmh: 25
+  change_min: 10
+  fixed: {道具(年割り): 10000}
+
+paraglider:
+  glide_ratio: 9.0          # EN-B 級 9〜9.3 [二次]
+  airspeed_ms: 10.3         # トリム 37 km/h [二次]
+  reserve_m: 50             # 着陸の進入に残す高さ [仮定]
+  wind_limit_ms: 5.4        # 初級者の上限(USHPA P2) [二次]
+  setup_min: 20             # [仮定]
+  pack_min: 15              # [仮定]
+  carry_speed_factor: 0.85  # 機材を背負って歩く [仮定]
+  fixed: {機材(年割り): 90000, 講習(年割り): 50000, 登録: 7000}   # 一式 45 万円を 5 年、講習 50 万円を 10 年、JHF 登録 7,000 円 [二次+仮定]
+
+helicopter:
+  cruise_kmh: 200           # R44 [二次]
+  hover_taxi_min: 2         # [仮定]
+  preflight_min: 10         # 点検・始動・暖機 [二次+仮定]
+  shutdown_min: 3           # 冷機 2 分 [二次]
+  billed_ground_min: 6      # 始動〜停止で課金 [二次]
+  charter_yen_per_h: 217800 # R44 税込。基地からの回送料は入れていない [一次]
+  fuel_l_per_h: 60          # [二次]
+  co2_g_per_l: 2200         # 航空ガソリン [仮定]
+  ground_yen_per_km: 430    # 離着陸場所との行き来はタクシー [一次(東京の距離単価)]
+  vfr_prob: 0.9             # 視界が足りる日 [仮定]
+  wind_limit_ms: 10
+  fixed: {}
+
+parachute:
+  exit_m: 4000              # 13,500 ft [二次]
+  open_m: 900               # [仮定]
+  freefall_ms: 55           # 腹ばいの終端速度 [二次]
+  sink_ms: 4.6              # 開傘後 4.3〜4.9 m/s(軍用傘の仕様) [二次]
+  climb_min: 15             # [二次]
+  boarding_min: 20          # 装備・搭乗 [仮定]
+  stow_min: 5               # 傘をまとめる [仮定]
+  landing_sigma_m: 20       # 着地のずれ [仮定]
+  carry_speed_factor: 0.85
+  wind_limit_ms: 8          # [仮定]
+  cloud_ok_prob: 0.7        # 雲が低くない日 [仮定]
+  jump_yen: 8000            # 搭乗 1 回。国内の古い情報。米国は 30〜37 ドル。職場の上まで飛んでもらう費用は入れていない [二次(低)]
+  repack_yen: 0
+  plane_fuel_l_per_h: 150   # [仮定]
+  co2_g_per_l: 2500         # [仮定]
+  fixed: {機材(年割り): 80000, ライセンス(年割り): 91000}   # 機材 5,000 ユーロを 10 年、AFF 914,695 円を 10 年 [一次+二次]
+
+raft:
+  speed_vs_flow: 1.0        # 流れと同じ速さ [仮定]
+  walk_km: 0.6
+  inflate_min: 10
+  portage_min: 10
+  pack_change_min: 15
+  fixed: {パックラフト(年割り): 28000, ウェア(年割り): 15000}   # 949 ドルを 5 年 [二次]
+
+human_cannon:
+  accel_g: 9                # 射出 約 9 G [二次]
+  barrel_m: 10.4            # 2018 年の記録の砲身 34 ft [二次]
+  mass_kg: 70
+  cda: 0.13                 # 頭から飛ぶ姿勢 Cd 0.7 × 0.18 m² [二次]
+  load_min: 5               # 装填・加圧 [仮定]
+  net_exit_min: 2           # 網から降りて次の大砲へ [仮定]
+  wind_limit_ms: 5          # [仮定]
+  shot_yen: 150             # 操作員 5 分の人件費 [仮定]
+  fixed_per_cannon: {大砲と網(年割り): 300000}   # 500 万円を 20 年 + 網 [仮定]
+
+zipline:
+  span_m: 500
+  sag_ratio: 0.03           # [仮定]
+  mass_kg: 85
+  mu: 0.015                 # 軸受 0.01 + 転がり [二次]
+  cda: 0.6
+  transfer_min: 1.0
+  wind_limit_ms: 10
+  cable_yen_per_m: 740      # 1.5 ドル/ft。細いワイヤーの値 [二次(低)]
+  tower_yen: 2000000        # 簡易な 1 本 1〜1.5 万ドル [二次(低)]
+  life_years: 20
+  inspection_yen_year: 500000   # [仮定]
+
+remote_work:
+  utility_yen_per_day: 150  # 光熱費の増加 100〜200 円/日 [二次]
+
+move_next_door:
+  walk_km: 0.3
+  moving_yen: 450000        # 引っ越し 5 万円 + 初期費用 家賃 5 か月分 [二次]
+  stay_years: 4             # [仮定]
+
+# ---------------------------------------------------------------- 事故
+risk:
+  injury_yen: 565000        # 傷害 1 人の金銭的な人的損失(治療費・休業など)。内閣府 令和4年度調査 [一次]
+  # 死亡: 英国運輸省 TSGB 2005〜2014 年平均(10 億人 km あたり)。日本の値が見つからないための代用 [二次]
+  # 負傷: 死亡の何倍かを、日本の事故統計の死傷者の比から置いた [仮定]
+  per_1e9_km:
+    walk: {fatal: 28, injury: 1120}
+    bicycle: {fatal: 26, injury: 4680}
+    motorcycle: {fatal: 86, injury: 8600}
+    car: {fatal: 2, injury: 500}
+    bus: {fatal: 0.3, injury: 75}       # 「ほぼ 0」とあるのみ [仮定]
+    rail: {fatal: 0.3, injury: 15}      # 同上 [仮定]
+    e_scooter: {fatal: 52, injury: 9360}   # 自転車の 2 倍 [仮定]
+  per_hour:
+    horse: {fatal: 1.0e-6, injury: 1.0e-3}        # 負傷は約 1 件/1,000 時間 [二次]。死亡は [仮定]
+    dog_sled: {fatal: 1.0e-6, injury: 1.0e-3}     # 馬と同じ [仮定]
+    ski: {fatal: 1.0e-7, injury: 5.0e-4}          # [仮定]
+    raft: {fatal: 5.6e-6, injury: 1.1e-4}         # 個人の急流下り 2.25 人/10 万利用日(1 日 4 時間として)。1990 年代の米国 [二次]。負傷は [仮定]
+    helicopter: {fatal: 6.3e-6, injury: 1.3e-5}   # 米国 死亡事故 0.63 件/10 万飛行時間(2020〜24) [二次]。負傷は [仮定]
+    kick_scooter: {fatal: 2.6e-7, injury: 4.7e-5} # 自転車の距離あたりの値 × 時速 10 km [仮定]
+    running: {fatal: 1.3e-7, injury: 7.7e-3, injury_yen: 20000}   # 負傷 7.7 件/1,000 時間は使いすぎの故障が中心 [二次]。死亡は歩行者の値 [仮定]
+  per_event:
+    paraglider: {fatal: 1.4e-5, injury: 2.0e-4}   # 英国 2019 年 9.6 万フライトの調査 [二次]。7〜45/10 万とする研究もある
+    parachute: {fatal: 3.0e-6, injury: 7.0e-4}    # USPA 2023〜25 年 0.23〜0.46/10 万回 [二次]。専用の降下場での値。負傷は [仮定]
+    cannon: {fatal: 6.0e-4, injury: 6.0e-3}       # 「約 50 人の演者のうち 30 人以上が死亡」(出典をたどれない伝聞)を、1 人 1,000 発として割った [仮定]
+    zipline: {fatal: 1.0e-6, injury: 1.0e-4}      # [仮定]
+
+# ---------------------------------------------------------------- 運動の効果(WHO HEAT v4.2 の方式)
+health:
+  mortality_per_year: 9.37e-4   # 40〜44 歳の全死因死亡率 93.7/10 万(2023) [一次]
+  walk: {rr: 0.89, ref_min_week: 168, cap: 0.30}   # [二次]
+  cycle: {rr: 0.90, ref_min_week: 100, cap: 0.45}  # [二次]
+  run: {rr: 0.73, ref_min_week: 60, cap: 0.30}     # 走る人は全死因 27〜30% 減、少量でも効果(Lee 2014、Pedisic 2019)。量との関係は [仮定]
+
+# ---------------------------------------------------------------- 疲労と汗
+# 運動の強さ(MET)は Compendium of Physical Activities 2024 年版(Herrmann ほか)の表 [一次]。
+# 熱収支の式と係数は ASHRAE Handbook Fundamentals 2017 第 9 章 [一次(オンライン版。数式は画像で未確認)]。
+effort:
+  enabled: true
+  body_kg: 70
+  area_m2: 1.8              # 体表面積 [仮定]
+  ref_met: 2.0              # 基準の強度 = 自動車の運転(16010)。これを超えた分だけ疲労に数える
+  cycling_efficiency: 0.20  # こぐ出力 ÷ 代謝。文献 20.4〜21.9%(Hopker 2009)。Compendium の 90〜100 W = 6.0 MET とも合う [一次]
+  met:
+    walk: 3.5               # 16060 移動のための歩行 2.8〜3.2 mph
+    walk_loaded: 4.8        # 17434 18 kg を背負って時速 4 km
+    run: 9.3                # 12050 6〜6.3 mph
+    cycle_min: 4.0          # 01010 時速 16 km 未満。下り坂でこがないときの下限
+    motorcycle: 2.8         # 16030
+    horse: 4.8              # 常歩 3.8(15400)と速歩 5.8(15390)の平均
+    dog_sled: 7.5           # 19005 操縦
+    ski: 7.5                # クロスカントリー 低速 6.8(19080)〜中速 8.5(19090)
+    kick_scooter: 5.0       # 時速 8.4 km で 5.0 MET(Kijima ほか 2007、抄録) [二次]
+    raft: 2.8               # 18040 カヌー 軽い力。流れに乗って舵を取るだけとした [仮定]
+  sweat:
+    skin_c: 34.0            # 皮膚温。座って快適なとき 33〜34 ℃。運動中の代表値は見つからず [仮定]
+    i_cl: 0.34              # 服の透湿効率。室内着の平均 [一次]
+    clo_cold_c: 5.0         # これ以下の気温では clo_cold の服
+    clo_hot_c: 25.0         # これ以上の気温では clo_hot の服
+    clo_cold: 1.2           # 冬の外出着 [仮定]
+    clo_hot: 0.5            # 夏の軽装 [仮定]
+    wet_threshold: 0.5      # 皮膚のぬれ率がこれを超える区間の汗を「服がぬれる汗」と数える。持続的な活動の実用上限 0.5(Azer 1982) [一次+仮定]
+    min_g: 100              # 片道でこれ以上なら「汗だく」 [仮定]
+    change_min: 10          # 職場で汗をふいて着替える時間 [仮定]
+    laundry_yen: 50         # 着替え 1 組の洗濯 [仮定]

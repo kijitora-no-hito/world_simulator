@@ -238,7 +238,11 @@ class Production:
         else:
             print("  BGM なし(config/video.local.yaml に bgm.body を指定すると付く)")
         mixed = audio.mix(self.total, self.all_clips(), bgm, bgm_gain=bgm_cfg.get("gain", 0.2), duck_gain=bgm_cfg.get("duck_gain", 0.07), voice_gain=nar["gain"])
-        return audio.write_wav(self.out / "audio" / f"mix_{self.key}.wav", mixed)
+        wav = audio.write_wav(self.out / "audio" / f"mix_{self.key}.wav", mixed)
+        if self.v.get("loudness_lufs") is not None:  # 仕上げの全体の音量(設定が無ければ何もしない)
+            r = audio.normalize_loudness(wav, self.v["loudness_lufs"])
+            print(f"  音量: {r['before']:.1f} → {r['after']:.1f} LUFS")
+        return wav
 
     # ---------------------------------------------------------------- 映像
 

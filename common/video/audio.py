@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import urllib.parse
 import urllib.request
@@ -102,6 +103,33 @@ def mix(duration: float, clips: list[tuple[float, np.ndarray]], bgm: np.ndarray 
     if peak > 0.95:
         out = out * (0.95 / peak)
     return out
+
+
+def measure_loudness(path: str | Path) -> float:
+    """音声(または動画の音声)の全体の音量を LUFS(EBU R128 の Integrated)で測る。"""
+    r = subprocess.run([find_ffmpeg(), "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af", "ebur128", "-f", "null", "-"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+    hits = re.findall(r"^\s+I:\s+(-?[\d.]+) LUFS", r.stderr, flags=re.M)
+    if not hits:
+        raise RuntimeError("音量を測れなかった")
+    return float(hits[-1])
+
+
+def normalize_loudness(wav: str | Path, target_lufs: float = -16.0, peak_db: float = -1.5) -> dict:
+    """WAV の全体の音量を target_lufs にそろえる(上書き)。
+
+    全体に同じ倍率を掛けるので、声と BGM のバランスは変わらない。持ち上げて peak_db を超える山だけリミッターで抑える。
+    戻り値は {"before": 元の LUFS, "after": 処理後の LUFS, "gain_db": 掛けた倍率}。
+    """
+    wav = Path(wav)
+    before = measure_loudness(wav)
+    gain = target_lufs - before
+    tmp = wav.with_name(wav.stem + "_norm.wav")
+    limit = 10 ** (peak_db / 20)
+    subprocess.run([find_ffmpeg(), "-y", "-loglevel", "error", "-i", str(wav), "-af",
+                    f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=disabled:attack=5:release=50", "-ar", str(RATE), "-c:a", "pcm_s16le", str(tmp)], check=True)
+    tmp.replace(wav)
+    return {"before": before, "after": measure_loudness(wav), "gain_db": gain}
 
 
 def mux(video: str | Path, audio_wav: str | Path, out: str | Path) -> Path:

@@ -971,7 +971,11 @@ def build_audio(show, starts, total, clips):
     else:
         print("  BGM なし(config/video.local.yaml に bgm.body を指定すると付く)")
     mixed = audio.mix(total, clips, bgm, bgm_gain=bgm_cfg["gain"], duck_gain=bgm_cfg["duck_gain"], voice_gain=nar["gain"])
-    return audio.write_wav(OUT / "audio" / "mix.wav", mixed)
+    wav = audio.write_wav(OUT / "audio" / "mix.wav", mixed)
+    if v.get("loudness_lufs") is not None:
+        r = audio.normalize_loudness(wav, v["loudness_lufs"])
+        print(f"  音量: {r['before']:.1f} → {r['after']:.1f} LUFS")
+    return wav
 
 
 def find_blender(cfg):

@@ -36,7 +36,7 @@ class VideoWriter:
         cmd = [
             find_ffmpeg(), "-y", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(fps), "-i", "-",
-            "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", preset,
+            "-c:a", "aac", "-b:a", "128k", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", preset,
             "-movflags", "+faststart", str(self.path),
         ]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -70,8 +70,8 @@ def figure_to_rgb(fig) -> np.ndarray:
 
 
 def transcode(src: str | Path, dst: str | Path, height: int = 720, crf: int = 28) -> Path:
-    """共有用に解像度と画質を落とした mp4 を作る。"""
+    """共有用に解像度と画質を落とした mp4 を作る(音声は残す)。"""
     cmd = [find_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), "-vf", f"scale=-2:{height}",
-           "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", "slow", "-movflags", "+faststart", str(dst)]
+           "-c:a", "aac", "-b:a", "128k", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", "slow", "-movflags", "+faststart", str(dst)]
     subprocess.run(cmd, check=True)
     return Path(dst)

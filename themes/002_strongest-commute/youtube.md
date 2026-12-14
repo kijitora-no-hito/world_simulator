@@ -78,7 +78,7 @@ https://github.com/kijitora-no-hito/world_simulator
 徒歩から人間大砲まで、23 の通勤手段を 1 年分の計算で比べた結果を、2 分にまとめたのだ。
 
 ▼ 計算方法の解説と、ほかの地域・変わり種つきのフル版
-https://youtu.be/RlWnTLROpeo
+https://youtu.be/EWALUISem0w
 
 ▼ 目次
 0:00 ルール
@@ -123,7 +123,7 @@ https://github.com/kijitora-no-hito/world_simulator
 本当の 1 位は本編で。
 
 ▼ 本編(計算方法の解説つき)
-https://youtu.be/RlWnTLROpeo
+https://youtu.be/EWALUISem0w
 
 簡易モデルによる検証です。数値は目安としてご覧ください。
 

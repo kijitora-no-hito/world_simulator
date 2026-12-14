@@ -1,5 +1,6 @@
 # 動画の設定。BGM の曲ファイルの場所は video.local.yaml に書く(git に入れない)。
 fps: 30
+loudness_lufs: -16.0          # 仕上げの全体の音量(YouTube の基準は -14 LUFS。小さすぎると他の動画より小さく聞こえる)
 
 narration:
   speaker: 3                   # VOICEVOX の話者 ID(3 = ずんだもん ノーマル)
@@ -11,7 +12,7 @@ narration:
 bgm:
   credit: "音楽：魔王魂"
   gain: 0.20                   # ナレーションが無い間の音量
-  duck_gain: 0.07              # ナレーション中の音量
+  duck_gain: 0.04              # ナレーション中の音量(声が BGM より 12 dB ほど大きくなる)
   fade_out: 3.0
   # intro / body は video.local.yaml に書く。例:
   #   bgm:

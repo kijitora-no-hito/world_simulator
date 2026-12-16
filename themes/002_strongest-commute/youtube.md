@@ -7,7 +7,7 @@
 ### タイトル
 
 ```
-【検証】最強の通勤手段をシミュレーションで決めてみた(徒歩〜人間大砲)
+【検証】最強の通勤手段をシミュレーションで決めてみた(徒歩〜人間大砲)【音量調整版】
 ```
 
 ### 概要欄
@@ -78,7 +78,7 @@ https://github.com/kijitora-no-hito/world_simulator
 徒歩から人間大砲まで、23 の通勤手段を 1 年分の計算で比べた結果を、2 分にまとめたのだ。
 
 ▼ 計算方法の解説と、ほかの地域・変わり種つきのフル版
-https://youtu.be/EWALUISem0w
+https://youtu.be/3yscGO5pmoI
 
 ▼ 目次
 0:00 ルール
@@ -113,7 +113,7 @@ https://github.com/kijitora-no-hito/world_simulator
 ### タイトル
 
 ```
-人間大砲で通勤できる？ 最強の通勤手段を計算で決めてみた #Shorts
+人間大砲で通勤できる？ 最強の通勤手段を計算で決めてみた【音量調整版】 #Shorts
 ```
 
 ### 概要欄
@@ -123,7 +123,7 @@ https://github.com/kijitora-no-hito/world_simulator
 本当の 1 位は本編で。
 
 ▼ 本編(計算方法の解説つき)
-https://youtu.be/EWALUISem0w
+https://youtu.be/3yscGO5pmoI
 
 簡易モデルによる検証です。数値は目安としてご覧ください。
 

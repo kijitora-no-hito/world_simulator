@@ -11,12 +11,12 @@ narration:
 
 bgm:
   credit: "音楽：魔王魂"
-  gain: 0.20                   # ナレーションが無い間の音量
-  duck_gain: 0.04              # ナレーション中の音量(声が BGM より 12 dB ほど大きくなる)
+  gain: 0.05                   # BGM の音量。ナレーションの有無で変えない(上下すると耳障りとの指摘があった)
+  duck_gain: 0.05              # ナレーション中の音量。gain と同じ値にして一定に保つ(声が 10 dB ほど大きい)
   fade_out: 3.0
   chorus_scene: "ranking"      # この場面の頭から曲のサビへ切り替える
   chorus_crossfade: 0.8
-  chorus_boost: 1.1            # サビの間の音量倍率(gain に掛かる)
+  chorus_boost: 1.0            # サビの間の音量倍率。1.0 = 本体と同じ音量
   # chorus_source(元の曲ファイル)と chorus_start(サビの開始秒)は video.local.yaml に書く
   # intro / body は video.local.yaml に書く。例:
   #   bgm:

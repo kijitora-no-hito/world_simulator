@@ -11,8 +11,8 @@ narration:
 
 bgm:
   credit: "音楽：魔王魂"
-  gain: 0.20                   # ナレーションが無い間の音量
-  duck_gain: 0.04              # ナレーション中の音量(声が BGM より 12 dB ほど大きくなる)
+  gain: 0.05                   # BGM の音量。ナレーションの有無で変えない(上下すると耳障りとの指摘があった)
+  duck_gain: 0.05              # ナレーション中の音量。gain と同じ値にして一定に保つ(声が 10 dB ほど大きい)
   fade_out: 3.0
   # intro / body は video.local.yaml に書く。例:
   #   bgm:

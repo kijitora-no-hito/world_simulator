@@ -47,6 +47,9 @@
 ・変わり種の手段が法的に許されるかは点数に入れていません。まねをしないでください
 簡易モデルによる検証です。数値は目安としてご覧ください。
 
+▼ 論文風のまとめ(PDF)
+https://github.com/kijitora-no-hito/world_simulator/blob/main/papers/002_strongest-commute.pdf
+
 ▼ ソースコードと前提の一覧
 https://github.com/kijitora-no-hito/world_simulator
 
@@ -92,6 +95,9 @@ https://youtu.be/3yscGO5pmoI
 ・事故の確率は英国の統計で代用しています。係数には仮定が多く、順位は目安です
 ・電動キックボードの 1 位は、交通ルールを守って走り続ける前提です。反則金や事故で簡単に入れ替わります
 簡易モデルによる検証です。数値は目安としてご覧ください。
+
+▼ 論文風のまとめ(PDF)
+https://github.com/kijitora-no-hito/world_simulator/blob/main/papers/002_strongest-commute.pdf
 
 ▼ ソースコードと前提の一覧
 https://github.com/kijitora-no-hito/world_simulator

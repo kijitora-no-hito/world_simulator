@@ -5,6 +5,8 @@
 
 数値の全表と図は `python run.py` で生成される `outputs/report.md` にある。この README はその結果の要約と考察。
 
+論文の体裁にまとめたもの: [papers/001_new-umbrella.pdf](../../papers/001_new-umbrella.pdf)(原稿は `paper/paper.html`。`python -m common.report.paper themes/001_new-umbrella/paper/paper.html --out papers --name 001_new-umbrella` で作り直せる)
+
 ## 仮説と判定基準
 
 - 仮説: 標準的な傘は風速数 m/s で下半身を守れなくなる。形状か方式を変えれば改善できる。

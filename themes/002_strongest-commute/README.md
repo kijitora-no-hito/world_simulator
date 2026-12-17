@@ -6,6 +6,8 @@
 数値の全表と図は `python run.py` で生成される `outputs/report.md` にある。この README はその要約。
 値の出典と確からしさは [sources.md](sources.md) にまとめた。**根拠の無い置き値(仮定)が多く、特に事故率は英国の統計の代用**なので、順位は目安として読んでほしい。
 
+論文の体裁にまとめたもの: [papers/002_strongest-commute.pdf](../../papers/002_strongest-commute.pdf)(原稿は `paper/paper.html`。`python -m common.report.paper themes/002_strongest-commute/paper/paper.html --out papers --name 002_strongest-commute` で作り直せる)
+
 ## 仮説と判定基準
 
 - 仮説 1: 「最強」は地域で入れ替わる。都市部は電車か自転車、田舎と山間部は自家用車が勝つ。

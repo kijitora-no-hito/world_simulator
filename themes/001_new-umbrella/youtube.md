@@ -45,6 +45,9 @@
 ・手にかかる力の係数と「片手で持てる目安 30 N」は仮定で、実測していません
 簡易モデルによる検証です。数値は目安としてご覧ください。
 
+▼ 論文風のまとめ(PDF)
+https://github.com/kijitora-no-hito/world_simulator/blob/main/papers/001_new-umbrella.pdf
+
 ▼ ソースコード
 https://github.com/kijitora-no-hito/world_simulator
 
@@ -93,6 +96,9 @@ https://youtu.be/4OhwUxq10XQ
 ・気流の影響を入れると濡れは 65〜70% に減るので、動画の数値は多めの見積もりです
 ・突風、地面からの跳ね返り、歩行は入っていません
 簡易モデルによる検証です。数値は目安としてご覧ください。
+
+▼ 論文風のまとめ(PDF)
+https://github.com/kijitora-no-hito/world_simulator/blob/main/papers/001_new-umbrella.pdf
 
 ▼ ソースコード
 https://github.com/kijitora-no-hito/world_simulator

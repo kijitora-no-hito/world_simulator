@@ -15,11 +15,24 @@ def test_build_html_splits_front_and_embeds_images(tmp_path):
     (tmp_path / "fig.png").write_bytes(PNG)
     html = paper.build_html(SRC, tmp_path)
     assert "<title>題名 A</title>" in html
-    front, body = html.split('<div class="body">')
+    front, body = html.split('<div id="src">')
     assert "<h1>" in front and 'class="author"' in front
     assert 'class="abstract"' in body and "<h2>" in body
     assert 'src="data:image/png;base64,' in body and "fig.png" not in body
-    assert "column-count: 2" in html
+    assert '<div id="pages"></div><script>' in body and "function layout()" in body
+
+
+def test_number_sections_figures_tables_refs():
+    src = ('<h2>一</h2><h3>a</h3><h3>b</h3><h2>二</h2><h3>c</h3><figure><figcaption>図</figcaption></figure>'
+           '<table><caption>表</caption></table><table class="wide"><caption>表2</caption></table>'
+           '<h2 class="nonum">参考文献</h2><ol class="refs"><li>x</li><li>y</li></ol>')
+    out = paper.number(src)
+    assert '<h2><span class="num">I.&ensp;</span>一' in out and '<h2><span class="num">II.&ensp;</span>二' in out
+    assert '<h3><span class="num">B.&ensp;</span>b' in out and '<h3><span class="num">A.&ensp;</span>c' in out
+    assert '<figcaption><span class="num">図 1.&ensp;</span>図' in out
+    assert '<caption><span class="num">表 I</span>表<' in out and '<caption><span class="num">表 II</span>表2' in out
+    assert '<h2 class="nonum">参考文献' in out
+    assert '<li><span class="num">[1]</span>x</li><li><span class="num">[2]</span>y</li>' in out
 
 
 def test_missing_image_is_an_error(tmp_path):

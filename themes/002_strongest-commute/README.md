@@ -8,6 +8,8 @@
 
 論文の体裁にまとめたもの: [papers/002_strongest-commute.pdf](../../papers/002_strongest-commute.pdf)(原稿は `paper/paper.html`。`python -m common.report.paper themes/002_strongest-commute/paper/paper.html --out papers --name 002_strongest-commute` で作り直せる)
 
+論文に載せた図のうち、計算方法の図 4 枚は動画の場面から切り出したもの(`python make_paper_figures.py`。VOICEVOX と `make_video.py --prepare` の出力が要る)。
+
 ## 仮説と判定基準
 
 - 仮説 1: 「最強」は地域で入れ替わる。都市部は電車か自転車、田舎と山間部は自家用車が勝つ。

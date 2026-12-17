@@ -7,6 +7,8 @@
 
 論文の体裁にまとめたもの: [papers/001_new-umbrella.pdf](../../papers/001_new-umbrella.pdf)(原稿は `paper/paper.html`。`python -m common.report.paper themes/001_new-umbrella/paper/paper.html --out papers --name 001_new-umbrella` で作り直せる)
 
+論文の図 2(3 次元の遮蔽計算)は、動画用の 3D CG(`outputs/wet3d/`。`make_video.py --prepare` で作る)を使っている。
+
 ## 仮説と判定基準
 
 - 仮説: 標準的な傘は風速数 m/s で下半身を守れなくなる。形状か方式を変えれば改善できる。

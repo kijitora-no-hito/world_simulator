@@ -1006,10 +1006,25 @@ def build_scenes(show: Show, edition: str) -> list[Scene]:
         n_ticket = math.ceil(gap_u / ticket)
         close = [L("前提: 交通ルールを 完璧に守る", "ただしこれは、交通ルールを完璧に守る前提なのだ。", "think", "jito", size=46, y=0.2, hold=4.0),
                  L(f"2 位 {nm(u[1])}との差は {man(gap_u)}(反則金 {n_ticket} 回ぶん)", f"2位の{nm(u[1])}との差は、{say_man(gap_u)}。反則金なら{n_ticket}回ぶんなのだ。事故や反則金で、簡単に順位がひっくり返るのだ。", "shrug", "trouble", size=42, y=0.2, hold=7.0)]
+        esc_path = OUT / "escooter_risk.csv"                 # 電動キックボードの事故率を振った計算(run.py の出力)
+        if esc_path.is_file():
+            import csv
+            with open(esc_path, encoding="utf-8-sig", newline="") as f:
+                high = [e for e in csv.DictReader(f) if e["region"] == "urban"][-1]      # いちばん高く置いた場合
+            if high["e_scooter_rank"] not in ("", "1"):
+                first = high["rank1"].rsplit(" ", 1)[0]
+                close.append(L(f"事故率を高めに見ると 1 位は{first}", f"それに、電動キックボードの事故率は、調べた資料によって、幅が大きいのだ。高めに見ると、1位は{first}に入れ替わるのだ。", "think", "jito", size=42, y=0.2, hold=7.5))
     elif gap_u < 0.05 * u[0]["g_total"]:
         close = [L(f"2 位 {nm(u[1])}とは {man(gap_u)}の僅差", f"ただし、2位の{nm(u[1])}との差は、{say_man(gap_u)}しかないのだ。前提しだいで入れ替わるのだ。", "shrug", "trouble", size=46, y=0.2, hold=5.0)]
     else:
         close = [L(f"2 位 {nm(u[1])}、3 位 {nm(u[2])}", f"2位は{nm(u[1])}、3位は{nm(u[2])}なのだ。", "idle", "smile", size=46, y=0.2)]
+    if u[0]["mode"] != "e_scooter" and u[1]["mode"] == "e_scooter" and (OUT / "escooter_risk.csv").is_file():
+        # 電動キックボードが 2 位のとき: 事故率を高めに置いていること、低めに置けば 1 位になることを添える(run.py の出力から)
+        import csv
+        with open(OUT / "escooter_risk.csv", encoding="utf-8-sig", newline="") as f:
+            cases = [e for e in csv.DictReader(f) if e["region"] == "urban"]
+        if any(e["e_scooter_rank"] == "1" for e in cases):
+            close.append(L("電動キックボードは 事故率を高めに見て 2 位", "電動キックボードは、こがなくていいので、速くて楽なのだ。でも、事故が多いのだ。事故率は、調べた資料で幅が大きくて、高めに見ると2位。低めに見れば、1位になるのだ。", "think", "jito", size=42, y=0.2, hold=9.0))
     add("urban", "都市部", f"前半: 8 手段が玄関から職場まで競争(レーンごとに手段の絵が進み、着くと所要時間が出る。時間は 1 年の平均)。後半: 換算合計の上位 7 手段の横棒グラフ(お金・時間・疲労・死亡リスクの色分け)。",
         [L("", f"まずは都市部。片道{R['distance_km']:.0f}キロなのだ。", "point", "smile"),
          L("よーい、どん！", "よーい、どん！ 玄関から職場までの時間で競争なのだ。", "cheer", "joy", hold=4.0),

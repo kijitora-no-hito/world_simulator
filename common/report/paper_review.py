@@ -99,7 +99,7 @@ def parse_blocks(source: str) -> list[dict]:
             num = _inline(spans[-1]) if len(spans) > 1 else ""
             add(f"式 {num}".strip(), _inline(" ".join(spans[:-1]) if len(spans) > 1 else body))
         else:
-            name = next((label for key, label in (("author", "著者"), ("affil", "所属"), ("abstract", "概要"), ("keywords", "キーワード"),
+            name = next((label for key, label in (("conf", "学会名"), ("author", "著者"), ("affil", "所属"), ("abstract", "概要"), ("keywords", "キーワード"),
                                                    ("note", "注記")) if key in cls), None)
             if name is None:
                 par += 1
@@ -165,9 +165,9 @@ def to_review_md(source: str, old: str = "", command: str = "python -m common.re
 
 
 def write_review(source_path: Path, review_path: Path | None = None) -> Path:
-    """原稿の隣(既定は review.md)にレビュー用の Markdown を書き出す。既存のコメントは引き継ぐ。"""
+    """原稿の隣(既定は review.md。paper_2.html なら review_2.md)にレビュー用の Markdown を書き出す。既存のコメントは引き継ぐ。"""
     source_path = Path(source_path)
-    review_path = Path(review_path) if review_path else source_path.with_name("review.md")
+    review_path = Path(review_path) if review_path else source_path.with_name(source_path.stem.replace("paper", "review", 1) + ".md")
     old = review_path.read_text(encoding="utf-8") if review_path.exists() else ""
     command = f"python -m common.report.paper_review {source_path.as_posix()}"
     review_path.write_text(to_review_md(source_path.read_text(encoding="utf-8"), old, command), encoding="utf-8")

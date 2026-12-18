@@ -4,6 +4,7 @@
 
 原稿は HTML の断片で書く(テーマの paper/paper.html)。使う要素:
 
+    <p class="conf">学会名・講演番号(1 ページ目の上の余白に小さく出す。無くてもよい)</p>
     <h1>題名</h1>
     <p class="author">著者</p>  <p class="affil">所属など</p>
     <div class="abstract">概要</div>  <div class="keywords">キーワード</div>
@@ -39,7 +40,7 @@ CSS = """
 html { font-size: 9.2pt; }
 body { margin: 0; font-family: "Times New Roman", "Yu Mincho", "YuMincho", "BIZ UDMincho", "MS Mincho", serif; line-height: 1.5; color: #000;
        text-align: justify; }
-.page { width: 210mm; height: 296.5mm; padding: 19mm 15mm 10mm; display: flex; flex-direction: column; overflow: hidden; break-after: page; background: #fff; }
+.page { width: 210mm; height: 296.5mm; padding: 19mm 15mm 10mm; display: flex; flex-direction: column; overflow: hidden; break-after: page; background: #fff; position: relative; }
 .page:last-child { break-after: auto; }
 .top { flex: none; }
 .cols { flex: 1 1 0; min-height: 0; display: flex; gap: 6mm; }
@@ -48,6 +49,7 @@ body { margin: 0; font-family: "Times New Roman", "Yu Mincho", "YuMincho", "BIZ 
 #src { width: 87mm; }
 .probe { height: 3.4em; }
 .front { text-align: center; margin-bottom: 5mm; }
+.conf { position: absolute; top: 9mm; left: 15mm; right: 15mm; font-size: 8.5pt; margin: 0; text-indent: 0; text-align: left; letter-spacing: 0.04em; }
 h1 { font-size: 21pt; font-weight: normal; line-height: 1.3; margin: 0 0 4mm; }
 .author { font-size: 11.5pt; margin: 0; }
 .affil { font-size: 9pt; margin: 1mm 0 0; }

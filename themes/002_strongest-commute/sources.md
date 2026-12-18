@@ -10,7 +10,7 @@
 2. **道路の所要時間の日ごとのばらつき。** 仮定(対数正規、標準偏差 0.08〜0.15)。遅刻しない出発時刻(95% 値)に効く。
 3. **日本でのヒッチハイクの待ち時間。** 体験談の「平均約 1 時間」に合わせて確率を置いた。
 4. **人間大砲の死亡率。** 「演者約 50 人のうち 30 人以上が死亡」は一次の出典をたどれない伝聞。1 発あたりに直すときの「1 人 1,000 発」は仮定。
-5. **馬の時間あたり死亡率、キックボード・電動キックボードの距離あたり事故率、犬ぞり・スキー・ジップラインの事故率。** 仮定。
+5. **馬の時間あたり死亡率、電動でないキックボードの事故率、犬ぞり・スキー・ジップラインの事故率。** 仮定。電動キックボードは 2026-12 に調べ直した(下の表)。日本の距離あたりの値は見つからなかった。
 6. **JR の距離帯別の定期代、私鉄・バスの定期代、地方のバス運賃。** 運賃に対する比を 1 例から流用した。
 7. **車の車検・任意保険・減価償却、125cc の維持費、自転車の価格、駐車場相場(郊外・地方)。** 仮定または民間記事。
 8. **朝の風が弱い日の割合、山の斜面の風。** 平地の観測所の平均風速から分布を仮定した。
@@ -59,6 +59,12 @@
 | 項目 | 値 | 出典 | 印 |
 |---|---|---|---|
 | 手段別の死亡率(代用) | 10 億人 km あたり 二輪 86、歩行 28、自転車 26、乗用車 2、バス・鉄道はほぼ 0 | 英国運輸省 Transport Statistics Great Britain 2014(2005〜2014 年平均) https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/389592/tsgb-2014.pdf | 二次 |
+| 電動キックボードの死亡率 | シェア車両で 10 億回の利用あたり 78〜100 人。自転車は 21〜257 人 | NACTO・ITF の推計。UC Berkeley SafeTREC "Cross-Country Comparison of Micromobility Safety"(2023)https://safetrec.berkeley.edu/sites/default/files/cscrsfinalreport_meiqingli_050123.pdf に引用 | 二次(検索の要約で確認) |
+| 電動キックボードと自転車の比較 | 1 回の利用あたりの死亡の危険は自転車と変わらない。ほかの研究では自転車の 4 倍まで | OECD/ITF "Safer Micromobility"(2024)https://www.itf-oecd.org/sites/default/files/docs/safer-micromobility.pdf | 二次(検索の要約で確認。本文は取得できなかった) |
+| シェアの電動キックボードの負傷と利用量 | 治療を要した負傷 100 万回の利用あたり 7.1 件(電動自転車は 11.1 件)。2024 年に 3.12 億回・5.62 億 km(1 回 1.8 km。距離あたりにすると 100 万 km あたり 3.9 件) | Micro-Mobility for Europe "Incident Data 2024" https://micromobilityforeurope.eu/incident-data-2024-2/ (事業者 5 社の集計。EU27 ほか) | 一次(事業者の自己申告) |
+| 電動キックボードの負傷(救急外来) | 100 万 km あたり 89 件。自転車は約 8 件(オスロ、2019 年夏。軽傷を含む。貸し出しが始まった年の値) | ノルウェー交通経済研究所 TØI 報告 1748/2020 | 二次(検索の要約で確認。報告そのものは読んでいない) |
+| 電動キックボードの負傷の重さ | 負傷のうち死亡は 1% 未満。死亡事故の 8 割以上は自動車との衝突 | 欧州委員会 European Road Safety Observatory "Thematic Report: Personal Mobility Devices"(2024 年 12 月) | 一次 |
+| 日本の件数 | 特定小型原動機付自転車の人身事故 2024 年 338 件、死者 1 人、負傷 350 人。走行距離は公表されておらず、率は出せない | 警察庁の集計の報道(日経ビジネス https://business.nikkei.com/atcl/gen/19/00109/020300309/ ほか) | 二次 |
 | 傷害 1 人の損失 | 人的損失 56.5 万円 | 内閣府 令和4年度 交通事故の被害・損失の経済的分析 https://www8.cao.go.jp/koutu/chou-ken/r04/pdf/file3.pdf | 一次 |
 | 反則告知 | 2025 年 3,868,607 件、免許保有 81,742,303 人 | 令和8年 交通安全白書 https://www8.cao.go.jp/koutu/taisaku/r08kou_haku/zenbun/genkyo/h1/h1b1s2_5.html | 一次 |
 | 反則金 | 普通車 信号無視 9,000 円など | 警視庁 https://www.keishicho.metro.tokyo.lg.jp/menkyo/torishimari/tetsuzuki/hansoku.html | 一次 |

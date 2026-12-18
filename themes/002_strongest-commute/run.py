@@ -183,6 +183,20 @@ def step_year(cfg, P):
                          if r["region"] == key and r["feasible"] and not r["limited"] and r["group"] != "no_commute"))
             fat.append({"fatigue_per_met_hour": k, "region": key, **{f"rank{j + 1}": nm for j, (_, nm) in enumerate(ok[:3])}})
     write_csv("fatigue_sensitivity.csv", fat)
+    # 電動キックボードの事故率を振ったときの順位(実測の幅が広いので、低い・中心・高いの 3 通り)
+    esc = []
+    for case in P["risk"].get("e_scooter_cases", []):
+        P2 = copy.deepcopy(P)
+        P2["risk"]["per_1e9_km"]["e_scooter"] = {"fatal": case["fatal"], "injury": case["injury"]}
+        for i, key in enumerate(cfg["regions"]):
+            rows2, _ = run_region(key, i, cfg, P2)
+            ok = sorted([r for r in rows2 if r["feasible"] and not r["limited"] and r["group"] != "no_commute"], key=lambda r: r["g_total"])
+            me = next((j for j, r in enumerate(ok) if r["mode"] == "e_scooter"), None)
+            esc.append({"case": case["name"], "fatal_per_1e9_km": case["fatal"], "injury_per_1e9_km": case["injury"], "region": key, "region_name": cfg["regions"][key]["name"],
+                        "e_scooter_rank": None if me is None else me + 1, "e_scooter_total": None if me is None else ok[me]["g_total"],
+                        "e_scooter_fatal_risk_yen": None if me is None else ok[me]["g_死亡リスク"],
+                        **{f"rank{j + 1}": f"{r['name']} {r['g_total'] / 1e4:,.1f}" for j, r in enumerate(ok[:3])}})
+    write_csv("escooter_risk.csv", esc)
     write_csv("summary.csv", [{k: v for k, v in r.items() if k != "_annual"} for r in all_rows])
     (OUT / "summary.json").write_text(json.dumps([{k: v for k, v in r.items() if k != "_annual"} for r in all_rows], ensure_ascii=False, indent=1,
                                                  default=float), encoding="utf-8")
@@ -309,6 +323,14 @@ def step_report(cfg, P, rows, sens, eff, fat):
                        [[r["span_m"], f"{float(r['sag_ratio']):.0%}", f"{float(r['min_slope']):.1%}" if r["min_slope"] else "止まる", r["v_max_kmh"] or "–", r["time_s"] or "–"] for r in zr]), "",
               "### パラグライダー: 標高差と届く距離", "",
               md_table(["標高差 [m]", "無風 [km]", "向かい風 3 m/s [km]"], [[r["drop_m"], r["reach_km"], r["reach_headwind3_km"]] for r in gr]), ""]
+    esc_path = OUT / "escooter_risk.csv"
+    if esc_path.is_file():
+        with open(esc_path, encoding="utf-8-sig", newline="") as f:
+            esc = list(csv.DictReader(f))
+        L += ["## 電動キックボードの事故率を変えたときの順位(通勤しない系を除く)", "",
+              "距離あたりの事故率は実測の幅が広いので、3 通りで計算した。数字は換算合計 [万円/年]。", "",
+              md_table(["事故率の置き方", "死亡 / 負傷(10 億 km あたり)", "地域", "電動キックボードの順位", "1 位", "2 位", "3 位"],
+                       [[e["case"], f"{float(e['fatal_per_1e9_km']):g} / {float(e['injury_per_1e9_km']):,.0f}", e["region_name"], e["e_scooter_rank"] or "—", e["rank1"], e["rank2"], e["rank3"]] for e in esc]), ""]
     (OUT / "report.md").write_text("\n".join(L), encoding="utf-8")
     print(f"  report.md を出力({len(L)} 行)")
 

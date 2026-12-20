@@ -1,0 +1,346 @@
+# テーマ003「AI エージェントで開発は速くなるのか」の設定。
+# 値の横の印: [一次] 一次資料で確認 / [二次] 二次資料 / [仮定] 根拠が薄く置いた値。出典は sources.md。
+
+seed: 20261217
+n_seeds: 10                # 条件ごとの繰り返し回数(乱数だけ変える)
+solo_seeds: 60             # 1 人で請け負う開発者の繰り返し回数
+max_years: 30              # これを超えたら「終わらない」として打ち切る
+
+# ---------------------------------------------------------------- 規模と体制
+sizes:                     # 名目の規模 = 欠陥も調整もなく、人だけで全工程をこなしたときの総時間
+  small: {name: 数人月, pm: 3, humans: 2}
+  medium: {name: 数十人月, pm: 30, humans: 5}
+  large: {name: 数百人月, pm: 300, humans: 30}
+
+teams:                     # humans は sizes の値。frac_ai = Claude を使う人の割合、agents = 使う人 1 人あたりのエージェント数
+  human: {name: 人だけ, frac_ai: 0.0, agents: 0}
+  partial: {name: 一部だけ Claude, frac_ai: 0.34, agents: 2}
+  all: {name: 全員 Claude, frac_ai: 1.0, agents: 2}
+  solo: {name: 1 人 + 大量エージェント, humans: 1, frac_ai: 1.0, agents: 10}
+
+# ---------------------------------------------------------------- 開発の前後(顧客との要件定義・仕様変更・受入・納品)
+lifecycle:
+  enabled: true
+  req_pace_coef: 0.65      # 要件定義にかかる最短の期間 [月] = この値 × 人月^(1/3)。JUAS: 工期の 20% が要件定義、標準工期 3.23 × 人月^(1/3) [一次]
+  req_meeting_share: 0.5   # 要件定義のうち、顧客との打ち合わせそのもの(AI で速くならない分) [仮定]
+  change_rate_month: 0.01  # 開発中、1 か月ごとに仕様変更で増える作業の割合。平均で月 1% ほど(Capers Jones) [二次]
+  accept_coef: 0.52        # 顧客の受入試験の期間 [月] = この値 × 人月^(1/3)。JUAS: 工期の 16% [一次]
+  accept_find: 0.6         # 受入試験で顧客が見つける欠陥の割合。利用者が見つける欠陥の 7〜8 割は受入試験中(JUAS)から換算 [一次+仮定]
+  accept_fix_factor: 2.0   # 受入で見つかった欠陥の手直しの倍率 [仮定]
+  reaccept_frac: 0.25      # 手直しがあったとき、受入の期間が延びる割合 [仮定]
+  deliver_ratio: 0.15      # 納品と初期の立ち上げ支援 ÷ 実装時間。JUAS: 初期フォローが工数の 5% [一次]
+  deliver_ai_share: 0.5    # 納品の作業のうち AI に任せられる割合 [仮定]
+
+# ---------------------------------------------------------------- AI を使う人の進め方(ai の設定を上書きする)
+styles:
+  naive: {name: 全部任せて全部確認, ai: {}}
+  select: {name: 選んで任せる + 割る, ai: {select: true, split: true}}
+  hierarchy: {name: 計画役・検査役も置く, ai: {select: true, split: true, spec_delegate: 0.5, agent_review: true}}
+  oracle: {name: 検証の仕組みを先に作る, ai: {select: true, split: true, spec_delegate: 0.5, agent_review: true, oracle: true, rigor: 0.5}}
+  # --- 以下 3 つは第 3 版で追加。値はすべて [仮定](数値の資料は見つからなかった)
+  # docs: 仕様の検討や打ち合わせの資料(概要を理解するための資料など)を AI に作らせる。仕様・設計と要件定義の準備が 2 倍速く、打ち合わせが 15% 短く、顧客との合意が 10% 早まる
+  docs: {name: 資料づくりも AI, ai: {spec_speedup: 2.0, req_pace_gain: 0.1, req_meeting_gain: 0.15}}
+  # final: 確認用のエージェントを用意して結合試験まで AI にやらせ、人は最終確認だけ。検査役が欠陥の 50% を見つけ(手間は実装の 20%)、人の確認は 3 割の丁寧さ
+  final: {name: 人は最終確認だけ, ai: {select: true, split: true, spec_delegate: 0.5, agent_review: true, areview_ratio: 0.2, areview_find: 0.5, oracle: true, rigor: 0.3}}
+  full: {name: 資料づくりも AI + 人は最終確認だけ, ai: {select: true, split: true, spec_delegate: 0.5, agent_review: true, areview_ratio: 0.2, areview_find: 0.5, oracle: true, rigor: 0.3, spec_speedup: 2.0, req_pace_gain: 0.1, req_meeting_gain: 0.15}}
+  # --- 以下 2 つは第 4 版で追加(エージェントにエージェントを管理させる)。値はすべて [仮定]
+  manager: {name: 管理役のエージェントを置く, ai: {select: true, split: true, spec_delegate: 0.5, agent_review: true, manager: true}}
+  manager_full: {name: 管理役 + 資料づくりも AI + 人は最終確認だけ, ai: {select: true, split: true, spec_delegate: 0.5, agent_review: true, areview_ratio: 0.2, areview_find: 0.5, oracle: true, rigor: 0.3, spec_speedup: 2.0, req_pace_gain: 0.1, req_meeting_gain: 0.15, manager: true}}
+
+# ---------------------------------------------------------------- 比べる体制(teams と styles の組み合わせ)
+configs:
+  human: {name: 人だけ, team: human, style: naive}
+  partial: {name: 一部だけ Claude, team: partial, style: naive}
+  all: {name: 全員 Claude(全部任せて全部確認), team: all, style: naive}
+  all_select: {name: 全員 Claude(選んで任せる), team: all, style: select}
+  all_hier: {name: 全員 Claude(計画役・検査役も置く), team: all, style: hierarchy}
+  all_oracle: {name: 全員 Claude(検証の仕組みを先に作る), team: all, style: oracle}
+  all_docs: {name: 全員 Claude(資料づくりも AI), team: all, style: docs}
+  all_final: {name: 全員 Claude(人は最終確認だけ), team: all, style: final}
+  all_full: {name: 全員 Claude(資料づくりも AI + 人は最終確認だけ), team: all, style: full}
+  solo: {name: 1 人 + 10 体(全部任せて全部確認), team: solo, style: naive}
+  solo_oracle: {name: 1 人 + 10 体(検証の仕組みを先に作る), team: solo, style: oracle}
+  solo_full: {name: 1 人 + 10 体(資料づくりも AI + 人は最終確認だけ), team: solo, style: full}
+  solo_manager: {name: 1 人 + 10 体(管理役のエージェントを置く), team: solo, style: manager}
+  solo_manager_full: {name: 1 人 + 10 体(管理役 + 資料づくりも AI + 人は最終確認だけ), team: solo, style: manager_full}
+
+# ---------------------------------------------------------------- 自社開発(顧客がいない。自社のソフトを自社で作る)
+# 顧客の都合で決まる最短の期間(要件定義・受入試験)と、顧客の回答待ちを無くす。要件を決める作業そのもの、仕様変更、納品(公開)の作業は残す。
+# 受入試験での欠陥の発見は、社内の利用者による確認が同じ割合で見つけるものとして残す [仮定]
+inhouse:
+  lifecycle: {req_pace_coef: 0.0, accept_coef: 0.0}
+  genre: {wait_prob: 0.0}
+  configs: [human, all, all_full, solo, solo_full, solo_manager, solo_manager_full]
+
+# ---------------------------------------------------------------- 開発の進み方(人だけでも共通)
+process:
+  task_median_h: 8.0       # 作業 1 件の実装時間の中央値 [仮定]
+  task_sigma: 0.8          # 対数正規分布の広がり [仮定]
+  task_min_h: 1.0
+  task_max_h: 80.0
+  tasks_per_module: 15     # 1 モジュールあたりの作業数 [仮定]
+  max_deps: 2              # 作業 1 件が依存する先行作業の数(0〜この数) [仮定]
+  dep_window: 6
+  foundation_tasks: 3      # 最初に作る土台の作業 [仮定]
+  skill_sigma: 0.25        # 人の速さの個人差(対数正規) [仮定]
+  review_ratio: 0.15       # 相互レビューの時間 ÷ 実装時間 [仮定]
+  review_find: 0.50        # レビューで欠陥が見つかる割合。略式の相互レビューで 35〜60% [一次]
+  self_review_factor: 0.5  # 自分で見直すときの見つける力 [仮定]
+  peer_review: true
+  defects_per_h: 0.15      # 実装 1 時間あたりに混入する欠陥。文献の幅が広く(0.02〜0.85)、中ほどに置いた [仮定]
+  fix_h: 2.0               # 欠陥 1 件の手直し [仮定]
+  late_fix_factor: 2.0     # 検証で見つかった欠陥の手直しの倍率 [仮定]
+  conflict_rate: 0.03      # 同じモジュールで並行する作業 1 件あたりの衝突の起こりやすさ [仮定]
+  conflict_frac: 0.15      # 衝突したときの手直し ÷ 実装時間 [仮定]
+  wip_limit_human: 1       # 人が同時に抱える作業の数
+  coordination:            # 調整(会議・連絡)に取られる時間の割合
+    enabled: true
+    base: 0.10             # 1 人でも取られる分 [仮定]
+    per_member: 0.03       # 同じ組の仲間 1 人あたり [仮定]
+    group_size: 7          # 1 つの組の人数
+    per_level: 0.06        # 組織の階層が 1 段増えるごと [仮定]
+    max: 0.60
+
+# ---------------------------------------------------------------- AI エージェント
+ai:
+  agent_speed: 10.0        # エージェント 1 体が、人の稼働 1 時間のあいだに進める実装量(人の時間に換算)。人の 10 倍 [仮定]。第 2 版までは 4(C コンパイラの事例から換算)、第 4 版の途中までは 60(極端に速い場合)。4 でも 60 でも結果はほとんど変わらない(人の判断が律速。run.py の validate と sensitivity)
+  horizon_h: 8.0           # 人の助けなしに 50% の確率でやり遂げられる作業の長さ。評価用の課題では 40 時間、実際の利用では成功 3 割という報告の間に置いた [仮定]
+  horizon_slope: 0.9       # 長さによる成功率の下がり方 [二次]
+  steer_ratio: 0.08        # 指示を出す時間 ÷ 実装時間 [仮定]
+  check_ratio: 0.25        # 成果を持ち主が確認する時間 ÷ 実装時間 [仮定]
+  check_find: 0.33         # 持ち主の確認で欠陥が見つかる割合 [仮定]
+  rigor: 1.0               # 確認の丁寧さ(1 = 全部読む。0.2 = ざっと見るだけ)
+  review_factor: 1.3       # エージェントが書いたコードの相互レビューの手間(人が書いたものを 1 として) [仮定]
+  rescue_ratio: 0.70       # エージェントが失敗したとき、人が立て直す時間 ÷ 実装時間。部分的にはできていることが多い [仮定]
+  defect_factor: 2.2       # エージェントが書いた直後の欠陥の混入率(人を 1 として)。持ち主の確認を通ったあとで約 1.5 倍になるように置いた(レビューに出た時点で 1.3〜1.7 倍という報告) [二次+仮定]
+  spec_speedup: 1.3        # 仕様・設計を AI に手伝わせたときの速さ [仮定]
+  req_pace_gain: 0.0       # 理解用の資料を AI に作らせて、要件定義の最短期間が縮む割合(0 = 縮まない)。styles で切り替える
+  req_meeting_gain: 0.0    # 同じく、打ち合わせそのものの時間が減る割合
+  spec_delegate: 0.0       # 仕様・設計のうちエージェントに任せる割合(0 = 人が全部書く)
+  delegate_redo: 0.3       # 仕様を全部任せたとき、意図と違って作り直しになる確率の上乗せ [仮定]
+  auto_retry: 0.0          # 失敗を機械が見つけて、エージェントが自分でやり直す確率(検証を機械で判定できるときだけ意味がある)
+  max_retries: 3
+  retry_frac: 0.6          # やり直し 1 回の作業量 ÷ 最初の実装 [仮定]
+  # --- 人の進め方(styles で切り替える。ここは「全部任せて全部確認」の標準)
+  select: false            # true = 任せたほうが得な作業だけ任せ、向かない作業は自分でやる
+  select_margin: 1.0       # 任せたときの手間の見込み < 自分でやる時間 × この値 なら任せる
+  optimism: 0.0            # 過信。任せたときの手間をこの割合だけ小さく見積もる(0.4 = 4 割甘い)
+  split: false             # true = エージェントがやり遂げられる長さに割ってから渡す
+  split_target: 0.5        # 割ったあとの 1 片の長さ ÷ やり遂げられる長さ [仮定]
+  split_max: 8
+  split_min_h: 1.0
+  split_overhead: 0.5      # 割るための段取りで、指示の手間が増える割合 [仮定]
+  split_tax: 0.1           # 割ったことで増える作業(つなぎ目の調整) [仮定]
+  agent_review: false      # true = 検査役のエージェントが、人の確認の前に一次レビューする
+  areview_ratio: 0.1       # 一次レビューの作業量 ÷ 実装時間 [仮定]
+  areview_find: 0.3        # 一次レビューで欠陥が見つかる割合 [仮定]
+  oracle: false            # true = 検証の仕組み(自動テスト・合否の判定)を最初に人が作る
+  oracle_setup_frac: 0.15  # その手間 ÷ 検証の総時間 [仮定]
+  oracle_retry: 0.9        # 仕組みができたあと、機械が判定できる失敗のうち、エージェントが自分でやり直す割合 [仮定]
+  # --- 管理役のエージェント(エージェントにエージェントを管理させる)。値はすべて [仮定](数値の資料は見つからなかった)
+  manager: false           # true = 管理役のエージェントが、作業役への指示・失敗の見きわめとやり直し・一次の点検を肩代わりする。人は管理役に方針を伝え、最後に確認する
+  manager_share: 0.2       # 持っているエージェントのうち、管理役にする割合(10 体なら 2 体が管理役、作業役は 8 体。作業役は 1 体以上残す)
+  manager_steer: 0.7       # 指示の手間のうち、管理役が肩代わりする割合
+  manager_retry: 0.5       # 失敗を管理役が見つけて、作業役にやり直させる確率(機械の合否判定がないので、見落としがある)
+  manager_overhead: 0.15   # 管理役自身の作業量 ÷ 実装時間(計画・割り振り・点検。エージェントの稼働として数える)
+  manager_redo: 0.1        # 人 → 管理役 → 作業役の伝言で意図がずれ、作り直しになる確率の上乗せ
+  switch_cost: 0.03        # 同時に動かすエージェントが 1 体増えるごとに、人の能率が落ちる割合 [仮定]
+  switch_max: 0.30
+  seat_yen_month: 19000    # 利用者 1 人あたりの月額。Team プレミアム席 125 ドルを 1 ドル 150 円で換算 [一次]
+  agent_hour_yen: 4250     # エージェントが人の稼働 1 時間ぶん動くときの従量料金。実装 1 時間ぶん(人の時間に換算)あたり 425 円 × agent_speed。425 円は C コンパイラの事例(1 体 1 時間 3.7 ドル × 夜間を含めて 3 倍 ÷ 当時の速さ 4)から [二次+仮定]
+
+# ---------------------------------------------------------------- 既存のソフトがある場合
+existing:
+  comprehension_human: 0.5 # 既存コードを読む時間。実装・指示・確認・立て直し・レビューに上乗せ。改良開発の生産性が 2 割低いことに合わせた [二次]
+  comprehension_agent: 0.3 # エージェントは読むのは速いが、全体は読み切れない [仮定]
+  test_factor: 1.2         # 回帰試験の分だけ検証が増える [仮定]
+  defect_factor: 1.3       # 既存部分を壊す欠陥 [仮定]
+  conflict_factor: 1.5     # [仮定]
+  ai_handling_factor: 1.6  # エージェントへの指示・確認・立て直しの手間の倍率。暗黙の決まりごとを伝えて確かめる分。実測に合わせて決めた [仮定]
+  agent_difficulty: 3.0
+  oracle_factor: 0.8       # 機械が合否を判定できる割合の倍率。既存部分にはテストが無いことが多い [仮定]
+  oracle_setup_factor: 1.5 # 検証の仕組みづくりの手間の倍率 [仮定]    # エージェントにとっての作業の長さの倍率(大きな既存コードでは成功率が下がる) [二次]
+
+# ---------------------------------------------------------------- ジャンル
+# req_ratio / spec_ratio / test_ratio: 実装時間を 1 としたときの、要件定義(顧客と)、設計(内部)、検証の時間
+# auto_share: 検証のうちエージェントに任せられる割合 / test_find: 検証で欠陥が見つかる割合
+# oracle_cap: 検証の仕組みを作り込んだとき、機械が合否を判定できる割合の上限(交通シミュレーションは一部の妥当性、ゲームは面白さの判断が人に残る) [仮定]
+# novelty: エージェントにとっての作業の長さの倍率(定型的なら小さい)
+# 業務基幹の比率は IPA・JUAS の工程別工数から [一次]。ほかのジャンルは数値の資料が見つからず [仮定]
+# wait_*: 顧客や関係者の回答待ち(時間はかかるが工数は使わない) / redo_*: 触ってみてからの作り直し
+genres:
+  enterprise:
+    name: 業務基幹システム
+    req_ratio: 0.5
+    spec_ratio: 1.0
+    test_ratio: 0.8
+    auto_share: 0.5
+    oracle_cap: 0.75
+    test_find: 0.8
+    novelty: 1.2
+    wait_prob: 0.40
+    wait_mean_h: 24.0
+    redo_prob: 0.05
+    redo_frac: 0.5
+  ec:
+    name: EC サイト
+    req_ratio: 0.25
+    spec_ratio: 0.55
+    test_ratio: 0.6
+    auto_share: 0.7
+    oracle_cap: 0.9
+    test_find: 0.8
+    novelty: 0.7
+    wait_prob: 0.15
+    wait_mean_h: 8.0
+    redo_prob: 0.10
+    redo_frac: 0.5
+  traffic:                 # 工学的なシステムのシミュレーション(例: 交通シミュレーション)。モデルや手法が文献でおおむね決まっていて、
+    name: 交通シミュレーション   # 妥当性の検証も、公開されている資料・論文・物理法則との比較でおおむね済む、という想定。値はすべて [仮定]
+    req_ratio: 0.15
+    spec_ratio: 0.7
+    test_ratio: 0.8
+    auto_share: 0.6        # 文献や法則との比較は機械にやらせやすい
+    oracle_cap: 0.8
+    test_find: 0.75
+    novelty: 1.2           # 手法が文献にあるので、エージェントにとっての難しさは業務基幹と同じくらい
+    wait_prob: 0.05
+    wait_mean_h: 8.0
+    redo_prob: 0.10
+    redo_frac: 0.5
+  game:
+    name: ゲーム
+    req_ratio: 0.15
+    spec_ratio: 0.45
+    test_ratio: 0.6
+    auto_share: 0.3
+    oracle_cap: 0.45
+    test_find: 0.65
+    novelty: 1.3
+    wait_prob: 0.10
+    wait_mean_h: 8.0
+    redo_prob: 0.35
+    redo_frac: 0.5
+
+# ---------------------------------------------------------------- お金
+cost:
+  human_yen_month: 1270000   # 技術者 1 人月の単価(JUAS 2025) [一次]
+  escaped_fix_h: 8.0         # 残存バグ 1 件を、あとで直す手間 [仮定]
+
+# ---------------------------------------------------------------- 開発の外側(営業・保守・1 人で請け負う開発者)
+business:
+  sales:                     # 営業。数値の資料は見つからず、すべて [仮定]
+    base_h: 12               # 受注 1 件あたりの提案・打ち合わせの時間(規模によらない分)
+    frac_of_work: 0.015      # 規模に比例する分(名目の工数に対する割合)
+    win_rate: 0.4            # 提案が通る割合(失注した提案の手間も、受注した案件が負担する)
+    ai_share: 0.2            # 提案書や見積もりの下書きを AI に任せて減る割合
+    lead_months: 1.0         # 受注が決まってから始まるまで
+  maintenance:
+    years: 5                 # 納品後の何年分を数えるか(JUAS の調査が 5 年分)
+    enhance_per_year: 0.16   # 欠陥対応以外の保守(問い合わせ・改良・適応など)÷ 名目の工数(年)。人だけのチームで、保守の合計が開発の工数の年 8.7% 前後になるように(JUAS 2014) [一次]
+    incident_h: 24.0         # 納品後に見つかった欠陥 1 件の対応(調査・修正・試験・再リリース) [仮定]。保守に占める欠陥対応は 6〜7% で、JUAS の 15.6% より小さい
+    surface_share: 0.8       # 受入を通り抜けた欠陥のうち、納品後に表に出る割合 [仮定]
+    surface_mean_months: 4.0 # 表に出るまでの平均 [仮定]
+    regress: 0.18            # 直したことで別の不具合が出る割合。保守 1 年目の平均(JUAS 2014) [一次]
+    unfamiliar_factor: 0.5   # エージェントが書き、人がよく読んでいないコードを直すときの手間の上乗せ [仮定]
+    ai_gain_existing: 0.1    # 保守の作業が AI で減る割合(既存コードでの効き目) [仮定]
+  solo:                      # 1 人で請け負う開発者
+    months: 36
+    genre: ec
+    existing_share: 0.5      # 既存ソフトの改修の割合 [仮定]
+    price_per_pm: 800000     # 名目 1 人月あたりの請負金額。フリーランスの月額単価 77〜81 万円(2026) [二次]
+    quote_tolerance: 1.5     # 顧客が待てる納期 ÷ 標準工期。これを超える見積もりは通らない [仮定]
+    warranty_months: 12      # 無償で直す期間(契約不適合責任。契約で 1 年以内とすることが多い) [二次]
+    late_rate_year: 0.146    # 遅延損害金の年率 [仮定](よく使われる率だが、確認できていない)
+    late_tolerance: 0.2      # 約束の納期をこの割合を超えて過ぎたら「遅延」と数える
+    cancel_grace: 1.0        # 約束の納期の (1 + この値) 倍を過ぎると、解約されることがある [仮定]
+    cancel_prob_month: 0.3   # そのときの解約の確率(月あたり) [仮定]
+    rep_ontime: 1.05         # 評判(次の営業の取りやすさ)の倍率 [仮定]
+    rep_late: 0.85
+    rep_cancel: 0.6
+    rep_incident: 0.95       # 納品後の不具合が 1 件出るたびの、評判の倍率 [仮定](数値の資料は見つからなかった)
+    rep_min: 0.3
+    rep_max: 1.5
+    switch_h: 0.25           # 案件を切り替えるたびに失う時間 [仮定]
+    min_block_h: 2
+    # 型は 2 つの組に分かれる。経験者(下の 5 つ): IT 企業で開発と営業の経験があり、人脈と知名度があって、最初からふつうに仕事が来る人。
+    # 未経験から始める人(novice_*): 実績も人脈もなく、公募の小さな仕事に応募する。経験者とは別物として扱う(同じ土俵で比べない)
+    archetypes:
+      human_small:
+        name: 人だけ・堅実
+        ai: false
+        style: naive
+        phases: [{from_month: 0, sizes: [1, 2, 3], parallel: 2}]
+        quote: {mode: honest, buffer: 1.3, parallel_pad: 0.5}
+      claude_steady:
+        name: AI 併用・堅実
+        ai: true
+        agents: 3
+        style: hierarchy
+        phases: [{from_month: 0, sizes: [1, 2, 3], parallel: 2}]
+        quote: {mode: honest, buffer: 1.3, parallel_pad: 0.5}
+      claude_fast:
+        name: 爆速・納期は標準の半分
+        ai: true
+        agents: 10
+        style: naive
+        ai_over: {spec_delegate: 1.0, rigor: 0.25, split: true, agent_review: true, manager: true}   # 仕様は丸投げ、エージェントの管理も管理役のエージェントに任せ、確認は 1/4
+        phases: [{from_month: 0, sizes: [1, 2, 3], parallel: 3}]
+        quote: {mode: claimed, speedup: 2.0}       # 「標準の半分の期間」で納期を約束する
+        appeal: 1.5                                 # 短い納期と安さで、仕事が取りやすい [仮定]
+        price_factor: 0.8
+      claude_full_steady:                             # 爆速にそそのかされず、AI を堅実に使い込む人。エージェントは多く使い、管理役も置くが、仕様は半分まで・成果は全部確かめる・納期は正直に言う
+        name: AI フル活用・堅実
+        ai: true
+        agents: 10
+        style: manager                                # 選んで任せる + 割る + 仕様の半分を任せる + 検査役 + 管理役のエージェント
+        phases: [{from_month: 0, sizes: [1, 2, 3], parallel: 3}]
+        quote: {mode: honest, buffer: 1.3, parallel_pad: 0.5}
+      claude_fast_big:
+        name: 爆速・30 人月の仕事にも手を出す
+        ai: true
+        agents: 10
+        style: naive
+        ai_over: {spec_delegate: 1.0, rigor: 0.25, split: true, agent_review: true, manager: true}   # 仕様は丸投げ、エージェントの管理も管理役のエージェントに任せ、確認は 1/4
+        phases: [{from_month: 0, sizes: [1, 2, 3], parallel: 3}]
+        big: {from_month: 6, pm: 30}                # 半年たったら、30 人月の案件を 1 件取りにいく
+        quote: {mode: claimed, speedup: 2.0}
+        appeal: 1.5
+        price_factor: 0.8
+
+      # ---- 未経験から始める人(別枠)。SNS の「AI で爆速開発」を見て、実績も人脈もないところから始める。値はほとんど [仮定]
+      novice_school:
+        name: 未経験・高額の講座から始める
+        group: novice
+        ai: true
+        agents: 3
+        style: naive
+        ai_over: {spec_delegate: 1.0, rigor: 0.25}   # 仕様は丸投げ、確認は 1/4(自分では読んで確かめきれない) [仮定]
+        upfront_cost: 500000                         # 講座・教材の代金。プログラミングスクールの受講料は平均 50 万円ほど(比較サイトの記述)。勧誘で契約した「ビジネス講座」の相談では平均 87〜99 万円(国民生活センター 2026) [二次]
+        seat_yen_month: 3000                         # 個人向けの安いプラン(月 20 ドル)を使う [仮定]
+        reputation0: 0.15                            # 見せられる実績が講座の課題だけで、応募が通りにくい [仮定]
+        crowd:                                       # 公募(クラウドソーシング)に応募して仕事を取る。数値の資料は見つからず、すべて [仮定]
+          proposal_h: 2.0                            # 応募 1 件の提案文・やり取りにかける時間
+          proposals_per_month: 30                    # 自分に合う公募の数(月あたり)
+          win_rate: 0.05                             # 評判 1 の人の応募が通る確率。1 件に 20〜40 人が応募するという記述(個人のブログ)から、20 人に 1 人と置いた
+          give_up_months: 6                          # 1 件も取れないままこの月数が過ぎたら、やめる
+        solo_over: {price_per_pm: 400000, existing_share: 0.0, rep_ontime: 1.15, rep_min: 0.15}   # 実績が少ないうちは、1 件の納品で評判が大きく上がる [仮定]。16 時間ぶんの仕事で 4 万円。簡単なランディングページの外注は 3〜5 万円、要素が多いもので 5〜10 万円(クラウドワークスの記事) [二次]
+        sales_over: {lead_months: 0.25}
+        maintenance_over: {incident_h: 4.0}          # 小さなページの不具合 1 件の対応 [仮定](経験者の案件は 24 時間)
+        phases: [{from_month: 0, sizes: [0.1, 0.15, 0.2], parallel: 2}, {from_month: 12, sizes: [0.1, 0.2, 0.3], parallel: 2}]      # 1 年たつと 4〜12 万円。 1 件 4〜8 万円。予算の大きい企業の仕事には届かない [仮定]
+        quote: {mode: honest, buffer: 1.3, parallel_pad: 0.5}
+      novice_small:
+        name: 未経験・細かい仕事を続ける
+        group: novice
+        ai: true
+        agents: 3
+        style: naive
+        ai_over: {spec_delegate: 1.0, rigor: 0.25}
+        seat_yen_month: 3000
+        reputation0: 0.3                             # 自分で作った見本を見せられるが、仕事の実績はない [仮定]
+        crowd: {proposal_h: 2.0, proposals_per_month: 30, win_rate: 0.05}    # 講座には払わず、取れるまで応募を続ける
+        solo_over: {price_per_pm: 400000, existing_share: 0.0, rep_ontime: 1.15}
+        sales_over: {lead_months: 0.25}
+        maintenance_over: {incident_h: 4.0}
+        phases: [{from_month: 0, sizes: [0.1, 0.15, 0.2], parallel: 2}, {from_month: 12, sizes: [0.1, 0.2, 0.3], parallel: 2}]   # 1 年たつと、1 件 4〜12 万円。それ以上の仕事には届かない [仮定]
+        quote: {mode: honest, buffer: 1.3, parallel_pad: 0.5}

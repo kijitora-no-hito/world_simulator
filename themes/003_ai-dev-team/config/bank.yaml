@@ -1,0 +1,25 @@
+# 巨大なシステム(銀行の勘定系の刷新)の試算。モデルと設定値は default.yaml のものをそのまま使い、規模と人数だけここで決める。
+seed: 20261217
+max_years: 60
+genre: enterprise          # 業務基幹システム
+existing: true             # 既存のシステムと業務がある(作り直しでも、既存の業務・周辺システム・データに合わせる必要がある)
+
+# 参考にした実在の事例(出典は sources.md)。この事例そのものを再現するのではなく、「同じくらいの工数がかかる仕事」の大きさの目安にする
+reference:
+  name: みずほ銀行の勘定系システム「MINORI」
+  human_pm: 350000         # 延べ 35 万人月 [二次。複数の記事で一致]
+  months: 97               # 本格的な開発の開始(2011 年 6 月)から全面稼働(2019 年 7 月)まで [二次]
+  cost_yen: 4.5e+11        # 4000 億円台半ば [二次]
+
+humans: 4000               # 人数。35 万人月 ÷ 97 か月 ≒ 3600 人 から、切りのよい数にした [仮定]
+calibrate_nominal_pm: [60000, 90000, 120000, 150000]   # 人だけで 35 万人月かかる「仕事の量」(名目の規模)を探す範囲
+
+nominal_pm: 60000          # 試算に使う仕事の量(欠陥も調整もない場合の量)。--calibrate で、人だけ 4000 人が 113 か月・36.2 万人月になった値(実例は 97 か月・35 万人月)
+
+cases:
+  - {key: human, name: 人だけ 4000 人, humans: 4000}
+  - {key: all, name: 4000 人 全員 AI(全部任せて全部確認), humans: 4000, style: naive, agents: 2}
+  - {key: all_full, name: 4000 人 全員 AI(資料づくりも AI + 人は最終確認だけ), humans: 4000, style: full, agents: 2}
+  - {key: half_full, name: 2000 人 全員 AI(資料づくりも AI + 人は最終確認だけ), humans: 2000, style: full, agents: 2}
+  - {key: quarter_full, name: 1000 人 全員 AI(資料づくりも AI + 人は最終確認だけ), humans: 1000, style: full, agents: 2}
+  - {key: tenth_full, name: 400 人 全員 AI(資料づくりも AI + 人は最終確認だけ), humans: 400, style: full, agents: 2}

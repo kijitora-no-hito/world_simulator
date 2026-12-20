@@ -1,0 +1,19 @@
+# アニメーション(動画の素材)の設定。計算のパラメータは default.yaml のものをそのまま使う。
+size: [1280, 720]          # 確認用の大きさ。本番の動画では 1920×1080 で描き直す
+fps: 30
+
+# ---- 工程のアニメーション: 同じ案件を、体制を変えて 1 回ずつ計算した経過
+office:
+  genre: ec
+  size_key: small          # default.yaml の sizes(数人月)
+  existing: false
+  hours_per_second: 12     # 動画の 1 秒 = 作業の 12 時間
+  cases:                   # config は default.yaml の configs の名前
+    - {key: human, config: human, title: 人だけ(2 人)}
+    - {key: all, config: all, title: 2 人 + エージェント 4 体}
+    - {key: solo, config: solo, title: 1 人 + エージェント 10 体}
+
+# ---- 開発対象の見本(4 ジャンルの小さな動くもの)
+poc:
+  seed: 20261218
+  seconds: 14

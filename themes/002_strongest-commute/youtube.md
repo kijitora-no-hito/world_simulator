@@ -4,6 +4,8 @@
 
 ## フル版
 
+登録済み: 改訂版(電動キックボードの事故率を見直した版)https://youtu.be/DMcJcdZcVDo(2026-12-18 に非公開で登録)。前の【音量調整版】は https://youtu.be/3yscGO5pmoI 。ダイジェスト版は、今後は作らない・上げない(下の節は記録として残す)。
+
 ### タイトル
 
 ```
@@ -85,7 +87,7 @@ https://github.com/kijitora-no-hito/world_simulator/tree/main/themes/002_stronge
 徒歩から人間大砲まで、23 の通勤手段を 1 年分の計算で比べた結果を、2 分にまとめたのだ。
 
 ▼ 計算方法の解説と、ほかの地域・変わり種つきのフル版
-https://youtu.be/3yscGO5pmoI
+https://youtu.be/DMcJcdZcVDo
 
 ▼ 目次
 0:00 ルール
@@ -136,7 +138,7 @@ https://github.com/kijitora-no-hito/world_simulator/tree/main/themes/002_stronge
 本当の 1 位は本編で。
 
 ▼ 本編(計算方法の解説つき)
-https://youtu.be/3yscGO5pmoI
+https://youtu.be/DMcJcdZcVDo
 
 簡易モデルによる検証です。数値は目安としてご覧ください。
 

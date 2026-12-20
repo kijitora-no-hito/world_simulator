@@ -17,14 +17,19 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
+EDIT_SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]   # 公開済みの動画の概要欄などを書き換えるときだけ使う(別のトークンに保存する)
 SECRETS = Path(__file__).resolve().parents[2] / "secrets"
 
 
-def get_service(client_json: Path = SECRETS / "youtube_client.json", token_path: Path = SECRETS / "youtube_token.json"):
-    """認証して API クライアントを返す。トークンがあれば再利用し、無ければブラウザで許可を求める。"""
+def get_service(client_json: Path = SECRETS / "youtube_client.json", token_path: Path = SECRETS / "youtube_token.json", scopes: list[str] | None = None):
+    """認証して API クライアントを返す。トークンがあれば再利用し、無ければブラウザで許可を求める。
+
+    scopes を省くとアップロードと読み取りの権限(SCOPES)。概要欄の書き換えには EDIT_SCOPES と、別の token_path を渡す。
+    """
+    scopes = scopes or SCOPES
     creds = None
     if token_path.exists():
-        creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+        creds = Credentials.from_authorized_user_file(str(token_path), scopes)
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
             try:
@@ -32,7 +37,7 @@ def get_service(client_json: Path = SECRETS / "youtube_client.json", token_path:
             except Exception:
                 creds = None  # 期限切れ(テスト中のアプリは 7 日)。許可し直す
         if not creds or not creds.valid:
-            flow = InstalledAppFlow.from_client_secrets_file(str(client_json), SCOPES)
+            flow = InstalledAppFlow.from_client_secrets_file(str(client_json), scopes)
             creds = flow.run_local_server(port=0, prompt="consent", authorization_prompt_message="ブラウザで許可してください: {url}")
         token_path.write_text(creds.to_json(), encoding="utf-8")
     return build("youtube", "v3", credentials=creds)
@@ -103,3 +108,30 @@ def parse_post_text(path: Path, section: str, fallback_section: str | None = Non
     if not out["title"] or not out["description"]:
         raise ValueError(f"タイトルか概要欄が無い: {section}")
     return out
+
+
+def insert_block(description: str, block: str, before: str) -> str:
+    """概要欄の、before で始まる最初の行の前に block(と空行)を入れる。block の 1 行目がすでにあれば何もしない。
+
+    before の行が無ければ ValueError。
+    """
+    if block.split("\n")[0] in description:
+        return description
+    lines = description.split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith(before):
+            return "\n".join(lines[:i] + block.rstrip("\n").split("\n") + [""] + lines[i:])
+    raise ValueError(f"概要欄に「{before}」の行が無い")
+
+
+def update_description(service, video_id: str, description: str) -> dict:
+    """登録済みの動画の概要欄だけを書き換える(題名・タグ・公開設定はそのまま)。EDIT_SCOPES で認証した service が要る。"""
+    if len(description.encode("utf-8")) > 5000:
+        raise ValueError("概要欄は 5000 バイトまで")
+    items = service.videos().list(part="snippet", id=video_id).execute().get("items", [])
+    if not items:
+        raise ValueError(f"動画が無い: {video_id}")
+    old = items[0]["snippet"]
+    snippet = {k: old[k] for k in ("title", "categoryId", "tags", "defaultLanguage", "defaultAudioLanguage") if k in old}
+    snippet["description"] = description
+    return service.videos().update(part="snippet", body={"id": video_id, "snippet": snippet}).execute()

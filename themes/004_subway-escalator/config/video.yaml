@@ -1,0 +1,28 @@
+# 動画の設定。BGM の曲ファイルの場所は video.local.yaml に書く(git に入れない)。
+fps: 30
+size: [1920, 1080]
+loudness_lufs: -16.0          # 仕上げの全体の音量
+animation_speed: 4.0          # 素材のアニメーション(make_animation.py)の早回し(計算の 4 秒 = 動画の 1 秒)
+
+narration:
+  speaker: 3                   # VOICEVOX の話者 ID(3 = ずんだもん ノーマル)
+  credit: "VOICEVOX:ずんだもん"
+  speed: 1.15
+  gain: 1.0
+  base_url: "http://127.0.0.1:50021"
+
+bgm:
+  credit: "音楽：魔王魂"
+  gain: 0.05                   # BGM の音量は一定(ナレーションの有無で変えない)
+  duck_gain: 0.05
+  fade_out: 3.0
+
+character:                     # 画面右下の解説役。人の絵が細かいので小さめに置く
+  mode: "3d"
+  model: "../../common/zundamon_3d/extracted/Zundamon_2025_VRM09A.vrm"
+  rig: "../../common/video/narrator_zundamon.json"
+  size_3d: [700, 700]
+  scale_3d: 0.6
+  x_3d: 0.915
+  frame_step: 1
+  credit: "キャラクター：ずんだもん"

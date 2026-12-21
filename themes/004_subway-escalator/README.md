@@ -3,7 +3,7 @@
 地下鉄のホームに電車が着き、降りた客が改札を出るまでを、歩行者のシミュレーションで計算する。
 エスカレーターの乗り方(片側を空ける・両側に立つ・両側とも歩く)と、設備を変える案・斬新な代替案を比べる。
 
-**状態: 計算・素材のアニメーション・本編の動画(`make_video.py`、台本は `script.md`)・サムネイル・論文風のまとめ(`papers/004_subway-escalator.pdf`)・投稿用の文面(`youtube.md`)まで。YouTube への投稿はこれから。**
+**状態: 計算・素材のアニメーション・本編の動画(`make_video.py`、台本は `script.md`)・サムネイル・論文風のまとめ(`papers/004_subway-escalator.pdf`)・投稿用の文面(`youtube.md`)・縦型ショート(`make_short.py`)まで。本編とショートは YouTube に非公開で登録済み(ID は `youtube_ids.json`)。**
 
 ## 確かめたいこと(仮説)
 

@@ -7,11 +7,12 @@
 | 内容 | 数値 | 出典 | 確認 |
 |---|---|---|---|
 | 公称の輸送能力 | 2 人乗り・毎分 30 m で 9,000 人/時(= 30 ÷ 0.4 × 2 × 60) | 三菱電機の導入事例「定員 9,000 人/h、速度 20・30 m/min」 https://www.mitsubishielectric.co.jp/business/area/hokuriku/installations/detail01.html | 二次 |
-| 定格速度の上限 | 勾配 30° 以下は毎分 45 m 以下 | 平成 12 年建設省告示第 1417 号 | 記憶(国交省の資料の要約では「50 m/分以下」とだけ確認。条文は未確認) |
+| 定格速度の上限 | 勾配 30° 以下は毎分 45 m 以下 | 建築基準法(施行令、平成 12 年建設省告示第 1417 号) | 一次(根拠の法令と数値を、ユーザーが確認、2026-12-21) |
 | 両側立ちの試行(ロンドン Holborn 駅) | 両側立ち 151 人/分、片側空け 115 人/分。混雑時に約 30% 増。高さ 24 m(23.4 m とも)。長いエスカレーターでは歩く人が少ない | TfL の発表 https://tfl.gov.uk/info-for/media/press-releases/2016/march/london-underground-planspilot-of-new-escalator-arrangement-at-holborn-tube-station 、報告書 https://foi.tfl.gov.uk/FOI-2015-1920/2015-1920-Report%20on%20Holborn%20Station%20Pilot_Redacted.pdf 、Time Out の記事 | 二次(数値は記事経由) |
 | 高さ 10 m では逆 | Canary Wharf 駅(高さ 10 m)では、全員を立たせると運べる人数が約 10% 減るとの調査 | Londonist の記事 https://londonist.com/london/transport/the-results-of-the-holborn-standing-escalator-trial-are-in | 二次 |
 | ロンドンのエスカレーターの速さ | 毎秒 0.75 m | — | 記憶 |
 | 歩く人の割合(首都圏の駅) | 立ち止まる 65%、歩く 35% | 日立ビルシステムの実測の紹介 https://news.mynavi.jp/techplus/article/20240520-2949080 | 二次 |
+| 歩く人の割合の幅 | 20〜40%。計算で使った 35% はこの範囲に入る | ユーザーが確認(2026-12-21)。資料名は未記入 | ユーザーが確認 |
 | 高さと歩く割合 | 高さ 5・9・20 m の 3 基で、高さと歩行率に有意な関係なし | 科研費の報告 https://kaken.nii.ac.jp/en/file/KAKENHI-PROJECT-18K04394/18K04394seika.pdf | 二次 |
 | 東京の通勤時間帯の乗り方 | 立つ列も歩く列も 1 段おき。歩く列は途切れずに流れる | ユーザーの観察(2026-12-21) | 観察 |
 
@@ -19,10 +20,10 @@
 
 | 内容 | 数値 | 出典 | 確認 |
 |---|---|---|---|
-| 都内のエスカレーターでの救急搬送 | 年 約 1,400 人(2021〜2023 年の合計 3,683 人)。大半が転倒・転落。65 歳以上が 6〜7 割 | 東京都の協議会の資料 https://www.shouhiseikatu.metro.tokyo.lg.jp/anzen/kyougikai/r7/documents/r7kyogikai-1_handout-01-1.pdf | 二次(検索結果の要約。資料は未読) |
+| 都内のエスカレーターでの救急搬送 | 約 1,400 人(2023 年)。大半が転倒・転落。65 歳以上が 6〜7 割(2023 年) | 東京都の協議会の資料 https://www.shouhiseikatu.metro.tokyo.lg.jp/anzen/kyougikai/r7/documents/r7kyogikai-1_handout-01-1.pdf | 一次(ユーザーが公式資料で確認、2026-12-21) |
 | エスカレーターの利用者災害 | 2018〜2019 年の 2 年間で 1,550 件、うち「乗り方不良」805 件(手すりを持たない・歩行など)。歩行だけの件数は不明 | 日本エレベーター協会の調査(第 9 回)。紹介記事 https://news.mynavi.jp/techplus/article/20240520-2949080 | 二次 |
-| 大江戸線の 1 日の乗車人員 | 889 千人(2024 年度) | 東京都交通局の統計 https://www.kotsu.metro.tokyo.jp/about/information/statistics/pdf/statistics_2024_02.pdf | 二次(検索結果の要約) |
-| エスカレーターでのつまずき等 | 約 0.2%(都内の駅・商業施設の 21 台、延べ 162 時間、121,538 人の観測) | 東京都の協議会の資料 https://www.shouhiseikatu.metro.tokyo.lg.jp/anzen/kyougikai/r7/documents/r7kyogikai-2_handout-01-2.pdf | 二次(検索結果の要約。資料は未読) |
+| 大江戸線の 1 日の乗車人員 | 約 92 万人(2025 年度 = 2025 年 4 月〜2026 年 3 月)。2024 年度は 889 千人 | 東京都交通局の統計 https://www.kotsu.metro.tokyo.jp/subway/kanren/passengers.html | 一次(ユーザーが公式資料で確認、2026-12-21) |
+| エスカレーターでのつまずき等 | 約 0.2%(都内の駅・商業施設の 21 台、延べ 162 時間、121,538 人の観測) | 東京都の協議会の資料 https://www.shouhiseikatu.metro.tokyo.lg.jp/anzen/kyougikai/r7/documents/r7kyogikai-2_handout-01-2.pdf | 一次(ユーザーが公式資料で確認、2026-12-21) |
 
 ## 歩く速さ・階段
 

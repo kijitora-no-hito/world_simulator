@@ -4,6 +4,7 @@
     python upload_youtube.py             # 本編をアップロード(非公開)
     python upload_youtube.py --edition short   # 縦型ショート(概要欄の {本編} は、登録済みの本編の URL に置き換える)
     python upload_youtube.py --again     # 登録済みでも、もう一度アップロードする(新しい動画になる)
+    python upload_youtube.py --update    # 登録済みの動画の概要欄を、youtube.md の内容に書き換える(題名・公開設定はそのまま)
 
 タイトル・概要欄・タグは youtube.md から読む。登録した動画の ID は youtube_ids.json に書く。
 公開への切り替えは YouTube Studio で行う。
@@ -27,9 +28,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--edition", choices=list(EDITIONS), default="full")
     ap.add_argument("--dry-run", action="store_true", help="アップロードせず、送る内容とチャンネルを表示する")
+    ap.add_argument("--update", action="store_true", help="登録済みの動画の概要欄を書き換える")
     ap.add_argument("--again", action="store_true", help="登録済みでも、もう一度アップロードする")
     args = ap.parse_args()
     ids = json.loads(IDS.read_text(encoding="utf-8")) if IDS.exists() else {}
+    if args.update:
+        service = youtube.get_service(token_path=youtube.SECRETS / "youtube_token_edit.json", scopes=youtube.EDIT_SCOPES)
+        for key, vid in ids.items():
+            text = youtube.parse_post_text(HERE / "youtube.md", EDITIONS[key][0], fallback_section="本編")["description"].replace("{本編}", f"https://youtu.be/{ids.get('full', '')}")
+            youtube.update_description(service, vid, text)
+            print(f"概要欄を書き換えた: {key} https://youtu.be/{vid}")
+        return
     key = args.edition
     SECTION, VIDEO, THUMBNAIL = EDITIONS[key]
     if key in ids and not (args.again or args.dry_run):

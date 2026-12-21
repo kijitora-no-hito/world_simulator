@@ -4,6 +4,8 @@
 
 ## 本編
 
+登録済み: https://youtu.be/xpXZexUmmdU(2026-12-21 に非公開で登録。大江戸線の乗車人員を約 92 万人・2025 年度に直した版)。その前の版 https://youtu.be/En3mYKkk1rA(約 89 万人・2024 年度の表記)は、YouTube Studio で削除する。
+
 ### タイトル
 
 ```

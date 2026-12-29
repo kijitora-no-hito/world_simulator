@@ -1,0 +1,166 @@
+# テーマ005「二足歩行ロボットが普及した社会」の設定(第 1 段: 1 台の電力と費用、巨大化の力学)。
+# [出典] は sources.md に根拠がある値、[仮定] は根拠のない置き値。幅(low/high)は感度とモンテカルロに使う。
+
+seed: 20261229
+samples: 20000            # 費用のモンテカルロの回数
+
+robot:                    # 人の手伝いをする等身大の二足歩行ロボット
+  mass_dry_kg: 55.0       # 電池を除いた質量 [仮定。市販・発表機は電池込みで 30〜70 kg [出典]]
+  battery_kwh: 2.3        # いま発表されている機体の電池 [出典: 2.3 kWh 前後]
+  pack_wh_per_kg: {mid: 200.0, low: 150.0, high: 250.0}   # 電池パックの質量あたりのエネルギー [仮定。セルは 180〜350 Wh/kg [出典]]
+  usable_fraction: 0.85   # 使い切らない(寿命と余裕のため)[仮定]
+  base_w: {mid: 150.0, low: 100.0, high: 300.0}           # 計算機・センサー・通信(常時の状態推定を含む)[出典: 100〜300 W]
+  sleep_w: 30.0           # 待機(計算を落として、無線と最低限のセンサーだけ)[仮定]
+  stand_w: 60.0           # 立って姿勢を保つための関節の電力(モーターは止まっていても電流が要る)[仮定]
+  manip_w: 150.0          # 腕と手を使う作業の上乗せ [仮定]
+  cot: {mid: 1.0, low: 0.5, high: 1.5}                    # 歩行の移動コスト(電力 ÷ 重さ ÷ 速さ)。人は約 0.2 [出典]
+  walk_speed_ms: 1.0
+  charger_kw: 1.0         # 充電器の出力 [仮定]
+
+human:                    # 比べる相手
+  mass_kg: 60.0
+  cot: 0.2                # [出典]
+  food_kcal_per_day: 2200 # 1 日の食事 [仮定。成人の目安]
+  rest_h_per_day: 8.0     # 睡眠
+
+# 1 日の過ごし方 [h]。walk = 歩く、manip = 手を使う作業(立って)、stand = 立って見守る、sleep = 待機。carry_kg は歩くときの荷物
+schedules:
+  home:                   # 家の手伝い(買い物 1 回 + 家事)。残りは待機
+    label: "家の手伝い(買い物と家事)"
+    walk: 2.0
+    manip: 6.0
+    stand: 2.0
+    carry_kg: 5.0
+  active24:               # 24 時間ずっと動く(見守り・夜間の家事を含む)
+    label: "24 時間動き続ける"
+    walk: 4.0
+    manip: 10.0
+    stand: 10.0
+    carry_kg: 5.0
+
+cost:                     # 1 台の費用(円)。mid は中央、low/high は幅
+  price_yen: {mid: 6.0e+6, low: 3.0e+6, high: 1.5e+7}     # 本体。2〜10 万ドル [出典] を 1 ドル 150 円で換算 [仮定]
+  life_years: {mid: 5.0, low: 3.0, high: 8.0}             # 使える年数 [仮定]
+  maintenance_per_year: {mid: 0.10, low: 0.05, high: 0.15}   # 年あたりの保守費(本体価格に対する割合)[出典: 5〜15%]
+  work_h_per_day: {mid: 8.0, low: 4.0, high: 16.0}        # 実際に役に立つ作業をしている時間 [仮定]
+  productivity: {mid: 0.5, low: 0.3, high: 1.0}           # 同じ時間で人の何倍の仕事ができるか [出典: 現状は人 1 人に 2 台、との見積もり]
+  supervision: {mid: 0.10, low: 0.02, high: 0.30}         # 遠隔の見守り・手助けに要る人手(ロボット 1 台あたり、人の何人ぶんか)[仮定]
+  supervisor_wage_yen: 2000.0                              # 見守る人の人件費 [円/h] [仮定]
+  electricity_yen_per_kwh: 31.0                            # 電気代 [仮定。家庭用の目安]
+  days_per_year: 330.0                                     # 動かす日数(残りは修理・点検)[仮定]
+
+labor:                    # 人に頼む場合 [円/h]
+  minimum_wage: 1177.0                                     # 最低賃金の全国加重平均(令和 8 年度)[出典]
+  housekeeping: {mid: 3000.0, low: 1500.0, high: 5500.0}   # 家事代行の料金 [出典]
+
+giant:                    # 人が乗れる巨大人型ロボット(等身大をそのまま大きくした場合)
+  heights_m: [1.7, 4.0, 8.0, 18.0]
+  ref_height_m: 1.7
+  ref_mass_kg: 60.0
+  foot_area_ref_m2: 0.02          # 等身大の足の裏 1 つぶん(約 25 cm × 8 cm)[仮定]
+  light_frame: {height_m: 18.0, mass_kg: 25000.0}   # 実在した全高 18 m の動く像(鋼のフレーム + 樹脂の外装、支えつき)[出典]
+  cot: 1.0
+  pack_wh_per_kg: 200.0
+  step_rise_ratio: 0.03           # 歩くときの体の上下動(身長に対する割合)。人は約 3%(5 cm)[仮定]
+  step_hz_ref: 1.9                # 等身大の歩調 [歩/s] [仮定]
+
+# ---- 骨組みの素材(竹を使い、定期的に交換する案)
+materials:
+  link:                         # 設計する部品: 太ももにあたる管(片持ちの曲げで設計する)
+    length_m: 0.40
+    outer_diameter_m: 0.07      # 外径は素材によらず同じにそろえる [仮定]
+    moment_nm: 250.0            # 最大の曲げモーメント(ひざの力のモーメント。しゃがんで立つとき + 動きの余裕)[仮定]
+    deflection_ratio: 200       # 先端のたわみを 長さ ÷ この値 までに抑える(関節の位置決めのため)[仮定]
+    min_wall_m: 0.0015          # 加工と座屈のための最小の肉厚 [仮定]
+    thin_wall_m: 0.0010         # アルミ合金を薄くした場合の肉厚(比較用。へこみやすさは見ていない)[仮定]
+    links_per_robot: 6          # 1 台の骨組みを、この管いくつぶんとみなすか(太もも 2 + すね 2 + 腕 4 を小さめに数える)[仮定]
+    swap_labor_h: 0.25          # 1 本の交換にかかる人手 [h] [仮定]
+    labor_yen_per_h: 5000.0     # 修理工場の人件費 [仮定]
+  # density [kg/m³]、modulus [Pa]、strength [Pa](曲げ・降伏)、safety = 安全率、yen_per_kg = 素材の値段、process_yen = 1 本の加工費、
+  # co2_per_kg = 作るときの CO2 [kg/kg]、life_years = 交換の間隔
+  table:
+    bamboo:   {label: "竹(モウソウチク)", density: 630.0, modulus: 10.56e+9, strength: 130.0e+6, shear: 13.5e+6, safety: 4.0, yen_per_kg: 300.0, process_yen: 1500.0, co2_per_kg: 0.3, life_years: 1.0}    # 力学は [出典]。安全率・値段・交換の間隔は [仮定]
+    aluminum: {label: "アルミ合金(6061-T6)", density: 2700.0, modulus: 69.0e+9, strength: 275.0e+6, shear: 200.0e+6, safety: 2.0, yen_per_kg: 800.0, process_yen: 6000.0, co2_per_kg: 10.0, life_years: 5.0}   # [記憶・仮定]
+    cfrp:     {label: "炭素繊維強化樹脂", density: 1600.0, modulus: 100.0e+9, strength: 600.0e+6, shear: 60.0e+6, safety: 2.5, yen_per_kg: 5000.0, process_yen: 15000.0, co2_per_kg: 25.0, life_years: 5.0}   # [記憶・仮定]
+    steel:    {label: "鋼(クロムモリブデン)", density: 7850.0, modulus: 205.0e+9, strength: 460.0e+6, shear: 300.0e+6, safety: 2.0, yen_per_kg: 300.0, process_yen: 5000.0, co2_per_kg: 2.0, life_years: 5.0}   # [記憶・仮定]
+    nylon:    {label: "ナイロン(3D 印刷)", density: 1010.0, modulus: 1.7e+9, strength: 48.0e+6, shear: 30.0e+6, safety: 3.0, yen_per_kg: 8000.0, process_yen: 3000.0, co2_per_kg: 7.0, life_years: 3.0}       # [記憶・仮定]
+
+# ---- 第 2 段: まちに普及したとき(1 つのまちのマルチエージェントシミュレーション)。値は、断りのないかぎり [仮定]
+town:
+  households: 4000              # 世帯の数(人口 約 1 万人のまち)
+  people_per_household: 2.5
+  days: 14                      # 計算する日数(このほかに、慣らしの 2 日)
+  warmup_days: 2
+  dt_min: 5.0                   # 刻み [分]
+  runs: 5                       # 乱数の種を変えた繰り返し
+  adoption: 0.3                 # 基本の普及率(ロボットを持つ世帯の割合)
+  adoptions: [0.01, 0.1, 0.3, 1.0]
+  # 1 日の予定(時刻は 0〜24 時)。家事は 2 回に分ける
+  work_blocks: [[7.0, 10.0], [16.0, 19.0]]
+  watch_block: [12.0, 14.0]     # 立って見守る
+  trip_window: [10.0, 15.0]     # 買い物に出る時刻(この間の一様な乱数)
+  shop_min: 20.0                # 店の中にいる時間 [分]
+  shop_distance_m: {median: 700.0, sigma: 0.5}      # 家から店まで(対数正規)
+  bus_over_m: 1500.0            # これより遠ければバスに乗る
+  bus_speed_kmh: 15.0
+  bus_wait_min: 10.0
+  bus_capacity: 70              # バス 1 台の定員 [出典なし]
+  buses_per_hour: 12            # まち全体で 1 時間に走るバスの本数
+  human_trips_per_person: 0.9   # 人が 1 日に徒歩で出かける回数(買い物・通勤通学など)
+  human_walk_min: 15.0          # その 1 回に歩く時間 [分]
+  # 充電
+  home_charger_share: 0.7       # 家に充電器を置ける世帯の割合(集合住宅などは置けない)
+  low_soc: 0.25                 # 電池がこれを切ると、作業をやめて充電する
+  go_public_soc: 0.35           # 家に充電器が無いロボットが、まちの充電器へ向かう残量
+  full_soc: 0.9
+  public_charger_kw: 3.0
+  public_distance_m: {median: 400.0, sigma: 0.5}
+  public_chargers_per_1000: 20.0            # 基本の、ロボット 1,000 台あたりのまちの充電器
+  public_chargers_list: [5.0, 10.0, 20.0, 40.0, 80.0]
+  # 故障と修理
+  mtbf_h: 500.0                 # 動いている時間あたりの、故障の間隔 [公表値は見つからなかった]
+  mtbf_list: [100.0, 500.0, 2000.0]
+  repair_h: {median: 3.0, sigma: 0.6}       # 修理にかかる技術者の時間(対数正規)
+  shop_hours: [8.0, 20.0]       # 修理工場の営業時間
+  technicians_per_1000: 5.0     # 基本の、ロボット 1,000 台あたりの技術者
+  technicians_list: [2.0, 5.0, 10.0, 20.0]
+  pickup_min: 45.0              # 動けなくなったロボット 1 台の回収にかかる時間
+  pickup_crews_per_1000: 2.0
+  bamboo_swaps_per_year: 6.0    # 竹の骨組みの交換(1 台・1 年)
+  swap_h: 0.25
+  # 社会の費用 [円]
+  technician_yen_per_h: 5000.0
+  crew_yen_per_h: 6000.0        # 回収の車と 2 人
+  public_charger_yen_per_year: 300000.0     # まちの充電器 1 基の、設置の償却と維持
+  home_charger_yen_per_year: 20000.0
+  insurance_yen_per_year: 50000.0           # 対人・対物の保険
+
+# ---- 第 4 段: 人が乗れる巨大な人型ロボットを、まちに投入する。値は、断りのないかぎり [仮定]
+giant_town:
+  height_m: 18.0
+  mass_kg: 25000.0              # 実在した像と同じ軽さで作れたとする [出典]
+  crew: 1                       # 乗る人
+  dynamic_factor: 2.0           # 足を着く瞬間の力は、静かに立つときの何倍か
+  design_vehicle_kn: 245.0      # 道路と橋が想定する、いちばん重い車 1 台の総重量(25 t)[記憶]
+  design_wheel_kn: 49.0         # 同・車輪 1 つにかかる力(5 t)[記憶]
+  truck_tire_kpa: 700.0         # 大型車のタイヤの接地圧 [記憶]
+  lane_width_m: 3.0
+  shoulder_ratio: 0.26          # 肩幅 ÷ 身長(人で 44 cm ÷ 170 cm)
+  step_ratio: 0.41              # 歩幅 ÷ 身長(人で 70 cm ÷ 170 cm)
+  bus_kwh_per_km: 1.2           # 電気バスの電力量 [記憶]
+  bus_passengers: 70
+  humanoid_kwh_per_km: 0.24     # 等身大のロボットが歩く(約 850 W ÷ 時速 3.6 km)。第 1 段の計算から
+  human_kcal_per_km: 50.0       # 人が歩く [記憶]
+  grid_kw_per_household: 3.0    # 1 世帯の契約の目安(30 A)
+  charger_kw: 350.0             # 大型の急速充電器
+  motion_uncomfortable_ms2: 2.0 # 乗り物の振動で「きわめて不快」とされる目安(実効値)[記憶: ISO 2631]
+  # 実現に要るブレイクスルーを数えるための目標
+  target_hours: 8.0             # 1 回の充電で歩きたい時間
+  target_battery_share: 0.3     # 電池が機体に占めてよい割合
+  # 維持費と、置き場所(駐機)。等身大のロボットと同じ「質量あたりの値段」「保守の割合」で作れた、と置く [仮定]
+  walk_h_per_day: 1.0           # 1 日に歩く時間 [仮定]
+  depth_ratio: 0.17             # 胸の厚み ÷ 身長 [仮定]
+  clearance_m: 1.0              # 置き場所の、まわりの余裕 [仮定]
+  car_space_m2: 12.5            # 乗用車 1 台の駐車ます(2.5 m × 5.0 m)[仮定]
+  floor_height_m: 3.0           # 建物 1 階ぶんの高さ [仮定]
+  comfort_ms2: 0.5              # 乗り心地として許せる上下の加速度(実効値)[記憶: 「少し不快」の下限]

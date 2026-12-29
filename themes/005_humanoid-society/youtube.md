@@ -4,7 +4,7 @@
 
 ## 本編
 
-登録の状況は `youtube_ids.json`。
+登録済み: https://youtu.be/SWoDESWuABE(2026-12-30 に非公開で登録)。縦型ショートは https://youtu.be/lOO2UzKRXF8(同)。ID は `youtube_ids.json`。
 
 ### タイトル
 

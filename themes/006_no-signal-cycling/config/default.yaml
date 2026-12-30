@@ -1,0 +1,104 @@
+# テーマ006: 信号なしでどこまでサイクリングできるか(東京 23 区)
+# 乱数は使わない(同じデータ・同じ設定から同じ結果が出る)。
+
+source:
+  # OpenStreetMap の関東の切り出し(Geofabrik)。data/ に置く(git 管理外)。ライセンスは ODbL。
+  url: https://download.geofabrik.de/asia/japan/kanto-latest.osm.pbf
+  file: data/kanto-latest.osm.pbf
+
+area:
+  # 東京 23 区(特別区)。OSM の行政界(admin_level=7)を名前で拾う。
+  admin_level: "7"
+  wards: [千代田区, 中央区, 港区, 新宿区, 文京区, 台東区, 墨田区, 江東区, 品川区, 目黒区, 大田区, 世田谷区,
+          渋谷区, 中野区, 杉並区, 豊島区, 北区, 荒川区, 板橋区, 練馬区, 足立区, 葛飾区, 江戸川区]
+  # 道路を拾う範囲(23 区を囲む四角。度)。このあと区の境界で切る。
+  bbox: [139.55, 35.50, 139.93, 35.83]
+
+# 自転車で(車両として、車道か自転車が通れる道を)走れる道の決め方。OSM のタグで判定する。
+rideable:
+  # 自転車が走れる道の種別
+  highway: [trunk, trunk_link, primary, primary_link, secondary, secondary_link, tertiary, tertiary_link,
+            unclassified, residential, living_street, service, cycleway, track, road]
+  # 自転車が通れると明記されているときだけ使う種別(bicycle=yes / designated / permissive)
+  highway_if_bicycle: [path, footway, pedestrian, bridleway]
+  # 通らない: 敷地の中の道
+  service_exclude: [driveway, parking_aisle, drive-through, emergency_access]
+  # 通らない: 立ち入りのタグ
+  access_exclude: ["no", private, customers, delivery, permit, military]
+  bicycle_yes: ["yes", designated, permissive]
+  # 一方通行は守る。自転車を除く(oneway:bicycle=no など)と書かれた道だけ逆向きに走る。
+  respect_oneway: true
+
+# 「信号」とみなすもの
+signal:
+  # 点のタグ: highway=traffic_signals(車両用の信号)、crossing=traffic_signals・crossing:signals=yes(信号つきの横断歩道)
+  # 信号の点から何 m 以内の点を「信号のある交差点」とみなすか。
+  # OSM では信号を交差点の中心に置く描き方と、停止線の位置に置く描き方が混ざっている。
+  # 停止線に置く描き方だと、交わる道の側には信号の点が無いので、近くの点もまとめて信号ありとする。
+  buffer_m: 20.0
+  # 感度: この半径ごとに、信号なしでつながる範囲を計算し直す
+  buffer_sweep_m: [0.0, 10.0, 20.0, 30.0]
+
+# 信号ではないが、止まる・気を付けるところ(数えて報告する。通行は妨げない)
+caution:
+  level_crossing: true      # 踏切(railway=level_crossing)
+  stop: true                # 一時停止(highway=stop。OSM ではほとんど描かれていない)
+  major: [trunk, primary, secondary]   # 信号のない交差点で、この種別の道を横切る・合流する回数を数える
+
+# 「信号なし」の決め方を 2 通り比べる
+variants:
+  loose:
+    label: 信号だけ避ける
+    avoid_major: []                    # 信号のない交差点なら、幹線も横切る・走る
+  strict:
+    label: 信号も、幹線の平面横断も避ける
+    avoid_major: [trunk, primary]      # 国道・主要な都道は、立体交差でしか越えない・走らない
+
+routes:
+  n_components: 12          # 報告する、信号なしで行き来できる範囲の数(道の長い順)
+  n_route_components: 8     # ルートを引く範囲の数(範囲ごとに「直線でいちばん遠い 2 点」と「道のりがいちばん長い 2 点」)
+  signal_penalty_m: 100000  # 信号の少ない横断ルートで、信号 1 か所を何 m ぶんの遠回りに換算するか(まず信号の数を最小にする)
+
+# 周回ルート(出発点に戻る)。範囲の中で直線距離がいちばん離れた 2 点を、行きと帰りで別の道にしてつなぐ。
+loops:
+  variant: strict           # 幹線の平面横断も避ける決め方で作る(ユーザーの指定)
+  n_components: 12          # 道の長い順に、この数の範囲で 1 本ずつ作る
+  # 道の選び方: 道の種別ごとに、長さへ掛ける重み(大きいほど避ける)。細い路地(service)を減らし、曲がり角を減らすための置き値
+  weight:
+    cycleway: 1.0
+    tertiary: 1.0
+    tertiary_link: 1.0
+    unclassified: 1.0
+    secondary: 1.2
+    secondary_link: 1.2
+    residential: 1.15
+    living_street: 1.3
+    footway: 1.3
+    path: 1.3
+    pedestrian: 1.5
+    track: 1.5
+    service: 1.8
+    default: 1.5
+    walk: 12.0              # 押して歩く区間(歩道など)は、同じ長さの 12 倍に数える(なるべく使わない)
+  # 自転車可と書かれていない歩道・歩行者道を、自転車を降りて押して歩く連絡路として使う(信号と幹線の扱いは同じ)。
+  # 川べりの道と堤防の上の道をつなぐ連絡路などが、OSM では歩道として描かれているため。使った距離は必ず出す。
+  walk_links: true
+  walk_near_m: 60.0         # 押して歩く辺は、範囲の走れる道からこの距離以内のものだけ(範囲の外へ歩いて出ない)
+  # 帰りの道を行きの道から離す: 行きの道から near_m 以内の点にかかる辺は near_factor 倍、行きと同じ辺は same_factor 倍に重くする
+  near_m: 250.0
+  near_factor: 4.0
+  same_factor: 30.0
+  end_free_m: 400.0         # 両端からこの距離までは、行きと帰りが近くてもよい
+
+# 各区から荒川の自転車道へつなぐルート(ユーザーの指定)。出発点は各区の区役所(OSM の amenity=townhall)。
+# 信号の数をまず最小にし、その中で走りやすい道を選ぶ。幹線(variants.strict.avoid_major)は、信号のある交差点でだけ横切る。
+arakawa:
+  variant: strict
+  signal_penalty_m: 1000000   # 信号 1 か所を何 m ぶんの遠回りに換算するか(全長より十分大きくして、信号の数を先に最小にする)
+  snap_m: 400.0               # 区役所から、この距離以内の走れる点を出発点にする
+
+# 実際に走るコース(ユーザーの指定: 杉並区役所から)。行き → 荒川の自転車道を下流へ走って折り返す → 帰り。
+course:
+  ward: 杉並区
+  ride_km: 0                  # 実際に走るのは「荒川に着いたら戻る」(ユーザーの指定)。この GPX を routes/ にも置く(git で管理)
+  river_km: [0, 10, 20]       # 荒川の自転車道を、着いた所から下流へ片道で何 km 走って折り返すか(コースを 3 通り作る)

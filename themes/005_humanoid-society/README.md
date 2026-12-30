@@ -235,7 +235,7 @@ ROS 2 Jazzy の上で、本当の位置からセンサーの値を作るノー�
 ..\..\.venv\Scripts\python make_video.py --prepare      # 台本・解説役の連番(VOICEVOX が要る)
 ..\..\.venv\Scripts\python make_video.py --scenes 0 1 2 # 場面ごとに書き出す(並列可。全 15 場面)
 ..\..\.venv\Scripts\python make_video.py --assemble     # つないで音声を付ける
-..\..\.venv\Scripts\python make_thumbnail.py            # サムネイル
+..\..\.venv\Scripts\python make_thumbnail.py            # サムネイル(本編用の横長と、ショート用の縦長)
 ..\..\.venv\Scripts\python make_short.py                # 縦型ショート(outputs/humanoid_society_short.mp4)
 ..\..\.venv\Scripts\python make_paper_figures.py        # 論文風のまとめの図
 ```

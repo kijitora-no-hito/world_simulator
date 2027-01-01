@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>geo3d: 日本の 3D 地図</title>
+<link rel="stylesheet" href="/cesium/Widgets/widgets.css">
+<style>
+  html, body, #map { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #10151b; font-family: "Yu Gothic UI", "Meiryo", sans-serif; }
+  #panel { position: absolute; top: 12px; left: 12px; background: rgba(255, 255, 255, 0.92); color: #26323a; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.9; }
+  #panel label { display: block; }
+  #state { color: #6b7780; font-size: 12px; }
+  #credits { position: absolute; right: 8px; bottom: 6px; background: rgba(255, 255, 255, 0.82); color: #26323a; padding: 3px 8px; border-radius: 6px; font-size: 11px; max-width: 70%; }
+  .cesium-viewer-bottom { display: none; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <label>地面の絵 <select id="imagery"><option value="pale">淡色地図</option><option value="photo">空中写真</option></select></label>
+  <label><input type="checkbox" id="shade" checked> 地形の陰影</label>
+  <label><input type="checkbox" id="buildings" checked> 建物(PLATEAU)</label>
+  <div id="state">読み込み中…</div>
+</div>
+<div id="credits"></div>
+<script>window.CESIUM_BASE_URL = "/cesium/";</script>
+<script src="/cesium/Cesium.js"></script>
+<script>
+// 画面の指定は URL で与える(動画の書き出しでも同じ指定を使う)。
+//   lon, lat, alt: 見る点の経度・緯度・高さ [m]   range: 見る点からカメラまでの距離 [m]
+//   heading: 見る向き [度。0 = 北向き、90 = 東向き]   pitch: 見下ろす角度 [度。−90 = 真下]
+//   imagery: pale / photo   shade, buildings, ui: 0 で消す   time: 太陽の位置を決める時刻(ISO 8601)
+const q = new URLSearchParams(location.search);
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+const flag = (k) => q.get(k) !== "0";
+window.__ready = false;
+
+(async () => {
+  const info = await (await fetch("/layers.json")).json();
+  const GRID = info.terrain.grid;
+  const japan = Cesium.Rectangle.fromDegrees(...info.terrain.bounds);
+  const scheme = new Cesium.WebMercatorTilingScheme();
+  const flat = new Float32Array(GRID * GRID);
+  const terrain = new Cesium.CustomHeightmapTerrainProvider({
+    width: GRID,
+    height: GRID,
+    tilingScheme: scheme,
+    callback: async (x, y, level) => {
+      // 粗いズームと日本の外は平ら(サーバーに聞かない)
+      if (level < info.terrain.min_zoom || !Cesium.Rectangle.intersection(scheme.tileXYToRectangle(x, y, level), japan)) return flat;
+      const res = await fetch(`/dem/${level}/${x}/${y}`);
+      if (!res.ok) throw new Error(`dem ${res.status}`);
+      return new Float32Array(await res.arrayBuffer());
+    },
+  });
+  const layer = (name, alpha = 1.0, extra = {}) => new Cesium.ImageryLayer(
+    new Cesium.UrlTemplateImageryProvider({ url: `/${name}/{z}/{x}/{y}`, rectangle: japan, ...extra }), { alpha });
+  const im = info.imagery;
+  const start = q.get("imagery") in im ? q.get("imagery") : "pale";
+  const viewer = new Cesium.Viewer("map", {
+    terrainProvider: terrain,
+    baseLayer: layer(`img/${start}`, 1.0, { minimumLevel: im[start].min_zoom, maximumLevel: im[start].max_zoom }),
+    animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+    navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
+  });
+  viewer.clock.shouldAnimate = false;
+  viewer.clock.currentTime = Cesium.JulianDate.fromIso8601(q.get("time") || "2027-01-01T03:00:00Z");      // 日本時間の正午
+  viewer.scene.globe.depthTestAgainstTerrain = true;
+
+  // 写真には影がもう写っているので、陰影は弱くする(二重がけを避ける)
+  const shadeAlpha = (name) => (name === "photo" ? 0.25 : 0.55);
+  const shade = layer("shade", shadeAlpha(start), { minimumLevel: info.terrain.min_zoom, maximumLevel: info.terrain.max_zoom });
+  shade.show = flag("shade");
+  viewer.imageryLayers.add(shade);
+
+  const tilesets = [];
+  for (const city of info.plateau) {
+    const ts = await Cesium.Cesium3DTileset.fromUrl(`/plateau/${city}/tileset.json`);
+    ts.show = flag("buildings");
+    viewer.scene.primitives.add(ts);
+    tilesets.push(ts);
+  }
+
+  const target = Cesium.Cartesian3.fromDegrees(num("lon", 139.7671), num("lat", 35.6812), num("alt", 40));
+  viewer.camera.lookAt(target, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(num("heading", 20)), Cesium.Math.toRadians(num("pitch", -30)), num("range", 2500)));
+  viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+
+  // 操作の板
+  const panel = document.getElementById("panel");
+  if (!flag("ui")) panel.style.display = "none";
+  const sel = document.getElementById("imagery");
+  sel.value = start;
+  sel.onchange = () => {
+    viewer.imageryLayers.remove(viewer.imageryLayers.get(0));
+    viewer.imageryLayers.add(layer(`img/${sel.value}`, 1.0, { minimumLevel: im[sel.value].min_zoom, maximumLevel: im[sel.value].max_zoom }), 0);
+    shade.alpha = shadeAlpha(sel.value);
+  };
+  const cs = document.getElementById("shade"), cb = document.getElementById("buildings");
+  cs.checked = shade.show;
+  cb.checked = flag("buildings");
+  cs.onchange = () => { shade.show = cs.checked; };
+  cb.onchange = () => { tilesets.forEach((t) => { t.show = cb.checked; }); };
+  document.getElementById("credits").textContent = info.credits.join("　");
+
+  // 読み込みが終わって絵が落ち着いたら、__ready を立てる(書き出しの合図)
+  let calm = 0;
+  viewer.scene.postRender.addEventListener(() => {
+    const done = viewer.scene.globe.tilesLoaded && tilesets.every((t) => !t.show || t.tilesLoaded);
+    calm = done ? calm + 1 : 0;
+    window.__ready = calm > 30;
+    document.getElementById("state").textContent = window.__ready ? "読み込み済み" : "読み込み中…";
+  });
+  window.viewer = viewer;
+})().catch((e) => { document.getElementById("state").textContent = "失敗: " + e; window.__error = String(e); });
+</script>
+</body>
+</html>

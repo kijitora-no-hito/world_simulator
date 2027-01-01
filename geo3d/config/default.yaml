@@ -1,0 +1,35 @@
+# 3D 地図の基盤の設定。取得したデータは cache/ に置く(git 管理外)。
+cache: cache
+
+terrain:
+  # 国土地理院の標高タイル。細かい順に重ね、値の無い所を次のモデルで埋める。
+  layers: [dem5a_png, dem5b_png, dem5c_png, dem_png]
+  delay_s: 0.05            # 1 回の通信のあとに空ける時間(配信元への配慮)
+  connections: 4           # 配信元へ同時に取りに行く数(多くしない)
+  min_zoom: 8              # これより粗いズームでは、地形を平らにする(遠くからは起伏が見えないため)
+  fine_from_zoom: 10       # これより粗いズームでは、10 m のモデルだけを使う(通信を減らす)
+  max_zoom: 15             # 画面が要求するいちばん細かいズーム(5 m のモデルの細かさ)
+
+# 地面の絵(国土地理院の地図タイル。出典の記載のみで使える)
+imagery:
+  pale:                    # 淡色地図
+    url: "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"
+    ext: png
+    min_zoom: 5
+    max_zoom: 18
+  photo:                   # 空中写真(場所により、追加の出典の表示が要る)
+    url: "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"
+    ext: jpg
+    min_zoom: 2
+    max_zoom: 18
+
+# PLATEAU の建物(3D Tiles)。配信の指定の書き方は sources.md。保存するのは 3D のモデルだけ。
+plateau:
+  specs: [13101-bldg-lod1-latest]          # 千代田区の箱型の建物(試作用)
+
+# 動作確認に使う範囲(経度・緯度)。富士山のまわり。
+check:
+  name: fuji
+  bounds: [138.62, 35.28, 138.84, 35.44]   # 西, 南, 東, 北
+  zoom: 12
+  expect_max_m: [3700.0, 3780.0]           # 最高点がこの幅に入れば、タイルの番号と標高の復号が合っている(富士山は 3,776 m)

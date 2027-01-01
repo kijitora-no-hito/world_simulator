@@ -11,3 +11,5 @@ tools/
 CLAUDE.md
 secrets/
 themes/*/data/
+geo3d/cache/
+geo3d/viewer/node_modules/

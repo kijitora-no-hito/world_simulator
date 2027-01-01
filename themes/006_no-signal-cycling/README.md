@@ -97,6 +97,15 @@
 - ブラウザで見る地図は `make_webmap.py` → `outputs/webmap/index.html`。国土地理院の地図の上に、信号なしで行き来できる範囲の色分け、
   荒川まで信号いくつの色分け、各区役所 ↔ 荒川のルート、走るコースを重ねて切り替える。地図のライブラリ(Leaflet)と地図タイルをネットから読む。
 
+## 動画(前編: ルートの作成と提案)
+
+- `make_video.py`(約 5 分半、11 場面。台本は `script.md`)。後編は、実際に走った検証。
+- 地図は、計算の出力から先に画像に焼いておく(`make_video.py --assets` → `outputs/video/`、`src/nosignalviz/assets.py`)。動画ではその上にルート・印・数値を重ねる。
+  画面の数値・地図・ルートは、すべて `run.py` の出力から作る。
+- 「計算の方法」の図は、実際の道路網の一部(約 460 m × 300 m)。場所は図が分かりやすい所を選んだだけで、`config/video.yaml` の `method_example`。
+- 信号で止まる自転車の絵と、荒川を走る自転車の絵は、説明のための模式図(自作の図形)。
+- 動画の中で、「このルートは地図のデータから作ったもので、道路交通法に沿っているかは不明。実際に走るときは注意」と伝えている(場面「注意」)。
+
 ## 限界
 
 - OSM の信号は描き漏れがありうる。描かれていない信号は通ってしまう。
@@ -113,6 +122,12 @@
 ..\..\.venv\Scripts\python run.py                 # 切り出し(約 4 分)→ 道路網 → ルート・GPX・地図
 ..\..\.venv\Scripts\python run.py --step routes   # ルートだけ作り直す(routes / loops / arakawa)
 ..\..\.venv\Scripts\python -m pytest tests
+
+# 動画(VOICEVOX を起動しておく。BGM の場所は config/video.local.yaml)
+..\..\.venv\Scripts\python make_video.py --assets       # 地図の画像を焼く(約 2 分)
+..\..\.venv\Scripts\python make_video.py --prepare      # 台本と解説役の連番
+..\..\.venv\Scripts\python make_video.py --scenes 0 1 2 # 場面ごとに書き出す(並列可)
+..\..\.venv\Scripts\python make_video.py --assemble     # つないで音声を付ける
 ```
 
 追加で要るパッケージ: `osmium`(pyosmium)、`shapely`。
@@ -121,3 +136,4 @@
 
 - 道路データ: © OpenStreetMap contributors(ODbL)。切り出しは Geofabrik。
 - ブラウザの地図: Leaflet 1.9.4(BSD-2-Clause)、背景は国土地理院の地図タイル(地理院タイル: 淡色地図・標準地図・写真)。
+- 動画: 音楽：魔王魂、VOICEVOX:ずんだもん、キャラクター：ずんだもん(3D モデルは非営利目的の利用。曲と素材はこのリポジトリに含めない)。

@@ -380,9 +380,11 @@ def step_course(cfg: dict, force: bool) -> None:
         # 通過点の表(出発からの距離の順)
         p = np.asarray(trip)
         along = np.r_[0.0, np.cumsum(np.hypot(np.diff(net.x[p]), np.diff(net.y[p])))] / 1e3
-        cue = []
-        for lo, la, kind in way:
-            i = int(np.argmin(np.hypot(net.lon[p] - lo, net.lat[p] - la)))
+        cue, cursor = [], {}
+        for lo, la, kind in way:                             # 同じ道を行きと帰りで通るので、種類ごとに道のりの順でたどって位置を決める
+            start = cursor.get(kind, 0)
+            i = start + int(np.argmin(np.hypot(net.lon[p[start:]] - lo, net.lat[p[start:]] - la) > 1e-9))
+            cursor[kind] = i + 1
             cue.append({"km": round(float(along[i]), 2), "kind": kind, "lat": round(la, 6), "lon": round(lo, 6)})
         write_csv(out_dir / f"{key}_points.csv", sorted(cue, key=lambda c: c["km"]))
         by = st.pop("km_by_highway")

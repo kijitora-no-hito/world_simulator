@@ -92,9 +92,9 @@ def ease(v: float) -> float:
 class Show(OverlayShow):
     """場面の絵。地図は焼いておいた画像、ルート・印・文字は毎フレーム重ねる。"""
 
-    def __init__(self):
+    def __init__(self, size: tuple[int, int] = (1920, 1080)):
         self.d = Data()
-        super().__init__(self.d.video)
+        super().__init__(self.d.video, size=size)
         self.big_band = {"opening": (960, 300)}
         if not (OUT / "video" / "assets.pkl").is_file():
             build_assets()
@@ -121,7 +121,8 @@ class Show(OverlayShow):
 
         def build():
             le, b, w, h = rect
-            ax = self.fig.add_axes([le / 1920, b / 1080, w / 1920, h / 1080])
+            W, H = self.size
+            ax = self.fig.add_axes([le / W, b / H, w / W, h / H])
             ax.axis("off")
             return {"axes": [ax], "im": ax.imshow(self.image(layer), aspect="auto"), "key": None}
         st = self.stage(f"map:{view}:{rect[0]}", build)

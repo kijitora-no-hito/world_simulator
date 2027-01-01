@@ -105,6 +105,8 @@
 - 「計算の方法」の図は、実際の道路網の一部(約 460 m × 300 m)。場所は図が分かりやすい所を選んだだけで、`config/video.yaml` の `method_example`。
 - 信号で止まる自転車の絵と、荒川を走る自転車の絵は、説明のための模式図(自作の図形)。
 - 動画の中で、「このルートは地図のデータから作ったもので、道路交通法に沿っているかは不明。実際に走るときは注意」と伝えている(場面「注意」)。
+- 縦型ショートは `make_short.py`(約 51 秒、4 場面。台本は `script_short.md`)、サムネイルは `make_thumbnail.py`(横 1280×720 と縦 1080×1920)。
+- 投稿の文面は `youtube.md`、投稿は `upload_youtube.py`(非公開で登録する。`--edition short` でショート。登録した ID は `youtube_ids.json`)。
 
 ## 限界
 
@@ -128,6 +130,8 @@
 ..\..\.venv\Scripts\python make_video.py --prepare      # 台本と解説役の連番
 ..\..\.venv\Scripts\python make_video.py --scenes 0 1 2 # 場面ごとに書き出す(並列可)
 ..\..\.venv\Scripts\python make_video.py --assemble     # つないで音声を付ける
+..\..\.venv\Scripts\python make_short.py            # 縦型ショート
+..\..\.venv\Scripts\python make_thumbnail.py        # サムネイル
 ```
 
 追加で要るパッケージ: `osmium`(pyosmium)、`shapely`。

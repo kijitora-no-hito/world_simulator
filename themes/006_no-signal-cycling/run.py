@@ -253,6 +253,7 @@ def step_arakawa(cfg: dict, force: bool) -> None:
     out_dir.mkdir(exist_ok=True)
     for old in out_dir.glob("*"):
         old.unlink()
+    (HERE / "routes" / "arakawa").mkdir(parents=True, exist_ok=True)
     usable = np.isfinite(d_to) & np.isfinite(d_from) & ~zone
     tree = cKDTree(np.c_[net.x[usable], net.y[usable]])
     idx = np.flatnonzero(usable)
@@ -301,6 +302,7 @@ def step_arakawa(cfg: dict, force: bool) -> None:
             desc = (f"{title}。{st['length_km']:.1f} km、信号 {sig} か所、踏切 {st['level_crossings']}。幹線は信号のある交差点でだけ横切る。"
                     "道路データ © OpenStreetMap contributors (ODbL)。走る前に現地の標識と規制を確かめること。")
             write_gpx(out_dir / f"{k:02d}_{name}_round.gpx", title, net.lon[trip], net.lat[trip], desc, way)
+            write_gpx(HERE / "routes" / "arakawa" / f"{k:02d}_{name}_round.gpx", title, net.lon[trip], net.lat[trip], desc, way)   # 往復は git でも管理する
             draw_route(net, wards, ride, trip, way, out_dir / f"{k:02d}_{name}_round.png",
                        f"{title}\n{st['length_km']:.1f} km、信号 {sig}、踏切 {st['level_crossings']}、曲がり角 {st['turns']}")
             paths[f"{k:02d}_{name}_round"] = trip

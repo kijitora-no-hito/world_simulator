@@ -55,6 +55,9 @@ https://github.com/kijitora-no-hito/world_simulator/blob/main/themes/006_no-sign
 ・信号で止まる自転車の絵と、荒川を走る自転車の絵は、説明のための模式図です
 簡易モデルによる検証です。数値は目安としてご覧ください。
 
+▼ 論文風のまとめ(PDF)
+https://github.com/kijitora-no-hito/world_simulator/blob/main/papers/006_no-signal-cycling.pdf
+
 ▼ 検証を追試する場合、以下よりどうぞ
 https://github.com/kijitora-no-hito/world_simulator/tree/main/themes/006_no-signal-cycling
 

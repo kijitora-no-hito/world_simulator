@@ -11,6 +11,7 @@
     - 写真の色の補正は、明るさの幅を広げるだけ(色かぶりの補正はしない)。しきい値はもとの値のまま。
     - 森の木どうしの最小間隔の確認はしない(格子で置くので、ほぼ保たれる)。
     - 森の中の小さな穴(幅 20 m ほどまで)を埋めて、そこにも木を置く。
+    - 森の木が 1 タイルの上限を超えるときは、格子を粗くして樹冠を太らせる(無作為に間引くと、跡がまだらに空く)。
     - 「緑」とみなす色相を青緑(215 度)まで広げている(同じく、色かぶりを補正していないぶんの手当て)。
     - 色からの針葉樹の判定を 0.05 倍に弱め、木の色を葉の緑へ 4 割寄せている(写真の色かぶりを補正していないぶんの手当て)。
     - 乱数は numpy のもの(タイルの番号から種を決めるので、同じタイルからは同じ結果)。
@@ -122,6 +123,8 @@ def _conifer_probability(rgb: np.ndarray) -> np.ndarray:
 # 国土地理院の写真(暗くて青みがかる)では都心の公園まで針葉樹だらけになった。絵を見て 0.05 倍に弱めた(置き値。色だけからは、針葉樹は多くて 4%)。
 # そのぶん、スギ・ヒノキの山も、OpenStreetMap の面に leaf_type が無ければ広葉樹で出る。
 CONIFER_TRUST = 0.05
+# 森の格子を粗くしたときの、樹冠の半径 ÷ 格子の間隔(の下限)。揺らした格子の隙間が埋まる太さとして、樹冠の覆う割合を測って決めた置き値。
+COARSE_CROWN = 0.95
 LEAF_TYPE_P = {"needleleaved": 0.92, "broadleaved": 0.08, "mixed": 0.5}      # 緑地の面の leaf_type → 針葉樹の確率
 
 
@@ -166,12 +169,14 @@ def _smoothstep(a: float, b: float, v: np.ndarray) -> np.ndarray:
 
 def place_trees(photo: np.ndarray, cell_m: float, classes: np.ndarray, blocked: np.ndarray, rng: np.random.Generator,
                 fixed: list[tuple[float, float, dict]] | None = None, rows: list[tuple[np.ndarray, dict]] | None = None,
-                hedges: list[np.ndarray] | None = None, elevation: np.ndarray | None = None, leaf: np.ndarray | None = None) -> Trees:
+                hedges: list[np.ndarray] | None = None, elevation: np.ndarray | None = None, leaf: np.ndarray | None = None,
+                forest_budget: int = 18000) -> Trees:
     """木を置く。
 
     photo は写真(0〜1 の RGB、補正前でよい)、cell_m は 1 画素の長さ [m]、classes は土地の分類、blocked は木を置かない所。
     fixed は OpenStreetMap の木 (列, 行, タグ)、rows は並木の折れ線(画素の座標の n×2)とタグ、hedges は生け垣の折れ線。
     elevation を与えると、標高 1,500 m より上で針葉樹を増やす。leaf は、緑地の面の leaf_type から決めた針葉樹の確率(分からない所は NaN)。
+    forest_budget は森に置く木の本数の上限。超えるときは格子を粗くして樹冠を太らせ、覆う面積を保つ(本数と樹冠の大きさは現実と離れる)。
     """
     photo = grade(photo)
     h, w = classes.shape
@@ -196,8 +201,12 @@ def place_trees(photo: np.ndarray, cell_m: float, classes: np.ndarray, blocked: 
         conifer_p = np.where(np.isnan(leaf), conifer_p, leaf)
     out: list[tuple] = []                                                   # (x, y, 高さ, 半径, 形)
 
-    # 森: 4.5 m の格子を揺らして置く
-    step = 4.5 / cell_m
+    # 森: 4.5 m の格子を揺らして置く。本数が上限を超えるなら、格子を粗くする(あとから無作為に間引くと、跡がまだらに空いて
+    # 山の森が現実よりまばらに見えた。高尾山で確認)
+    room = float((forest & ~blocked).sum()) * cell_m * cell_m
+    coarse = 0.7 * room / 4.5**2 > forest_budget
+    step_m = math.sqrt(room / forest_budget) if coarse else 4.5
+    step = step_m / cell_m
     gx, gy = np.meshgrid(np.arange(int(w / step) + 1), np.arange(int(h / step) + 1))
     px = (gx + 0.15 + 0.7 * rng.random(gx.shape)) * step
     py = (gy + 0.15 + 0.7 * rng.random(gy.shape)) * step
@@ -210,11 +219,13 @@ def place_trees(photo: np.ndarray, cell_m: float, classes: np.ndarray, blocked: 
     high = elevation[iy, ix] > 1500.0 if elevation is not None else np.zeros(len(px), bool)
     p[high] += 0.35
     conifer = rng.random(len(px)) < p
-    keep = conifer | (rng.random(len(px)) >= 0.30)                          # 広葉樹は 3 割を捨てる
+    keep = conifer | (rng.random(len(px)) >= 0.30) | coarse                 # 広葉樹は 3 割を捨てる(格子を粗くしたときは捨てない)
     edge = 0.68 + 0.32 * _smoothstep(0.0, 12.0, in_forest[iy, ix])
     u1, u2, u3 = rng.random(len(px)), rng.random(len(px)), rng.random(len(px))
     height = np.where(conifer, (18.0 + 10.0 * u1) * edge, (10.0 + 8.0 * u1) * edge)
     radius = np.where(conifer, height * 0.11 + 0.7, 4.5 * (0.72 + 0.25 * u2))
+    if coarse:                                                              # 隣の木と樹冠が重なる太さにする
+        radius = np.maximum(radius, step_m * (COARSE_CROWN + 0.2 * u2))
     kind = np.where(conifer, np.where(high & (u3 < 0.4), NARROW, CONIFER), BROAD)
     out += list(zip(px[keep], py[keep], height[keep], radius[keep], kind[keep]))
 
@@ -391,7 +402,7 @@ def prototype(kind: int, light: bool) -> tuple[np.ndarray, np.ndarray, np.ndarra
     return _merge([_trunk(0.6, 0.07, 0.045, 5), _blob((0, 0.66, 0), (0.9, 0.2, 0.82), 1, 0.2), _blob((0, 0.80, 0), (0.55, 0.14, 0.5), 0, 1.4), *ring])
 
 
-def trees_mesh(east: np.ndarray, north: np.ndarray, base: np.ndarray, trees: Trees, light_from: int = 3000, max_trees: int = 20000,
+def trees_mesh(east: np.ndarray, north: np.ndarray, base: np.ndarray, trees: Trees, light_from: int = 3000, max_trees: int = 24000,
                rng: np.random.Generator | None = None) -> dict[str, np.ndarray] | None:
     """木を 3D の形にまとめる。east・north・base は、木ごとの位置 [m] と根元の高さ [m]。
 

@@ -42,7 +42,7 @@ from common.geo.geoid import Geoid
 HERE = Path(__file__).resolve().parent
 CESIUM = HERE / "viewer" / "node_modules" / "cesium" / "Build" / "Cesium"
 JAPAN = (122.0, 20.0, 154.0, 46.0)          # 地形と地面の絵を出す範囲(西, 南, 東, 北)
-TREES_VERSION = 6                           # 木の置き方・形を変えたら上げる
+TREES_VERSION = 7                           # 木の置き方・形を変えたら上げる
 OSM_VERSION = 2                             # 建物の形の作り方を変えたら上げる(保存した形を作り直す)
 GRID = 65                                   # 画面へ渡す地形の格子の点の数(1 辺)。細かい起伏は、より細かいズームのタイルで出す
 

@@ -2,12 +2,14 @@ r"""3D 地図を手元で見るためのサーバー。ブラウザ(CesiumJS)へ
 
     ..\.venv\Scripts\python serve.py            # http://127.0.0.1:8137/ を開く
     ..\.venv\Scripts\python serve.py --offline  # 通信しない(保存済みのデータだけで描く。動画の書き出し用)
+    ..\.venv\Scripts\python serve.py --host 0.0.0.0   # 同じ LAN のほかの機器からも開けるようにする(既定はこの PC の中だけ)
 
 配るもの:
     /dem/{z}/{x}/{y}          地形。標高 + ジオイド高 [m] の 65×65 の格子(float32、北から南。両端の点はタイルの縁)
     /shade/{z}/{x}/{y}.png    地形の陰影(標高から計算した、半透明の白黒の画像)
     /img/{層}/{z}/{x}/{y}     地面の絵(国土地理院の地図タイル。層は config の imagery)
     /plateau/…                PLATEAU の建物(fetch_plateau.py で保存した 3D Tiles)
+    /osm/15/{x}/{y}.glb       OpenStreetMap の建物(build_osm.py で抜き出したものを押し出した形。無いタイルは 204)
     /layers.json              保存してある建物の一覧と、出典の表示
 
 足りないタイルは国土地理院へ取りに行き、cache/ に保存する(2 回目からは通信しない)。同時に取りに行くのは 4 本まで。
@@ -29,6 +31,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from common.geo import osm_buildings as ob
 from common.geo import plateau
 from common.geo import terrain as tr
 from common.geo.geoid import Geoid
@@ -36,6 +39,7 @@ from common.geo.geoid import Geoid
 HERE = Path(__file__).resolve().parent
 CESIUM = HERE / "viewer" / "node_modules" / "cesium" / "Build" / "Cesium"
 JAPAN = (122.0, 20.0, 154.0, 46.0)          # 地形と地面の絵を出す範囲(西, 南, 東, 北)
+OSM_VERSION = 2                             # 建物の形の作り方を変えたら上げる(保存した形を作り直す)
 GRID = 65                                   # 画面へ渡す地形の格子の点の数(1 辺)。細かい起伏は、より細かいズームのタイルで出す
 
 
@@ -58,6 +62,9 @@ class World:
         self.min_zoom = tc["min_zoom"]
         self.missing = 0
         self.memo: dict[tuple[int, int, int], np.ndarray] = {}
+        self.osm_db = self.cache / "osm" / "buildings.sqlite"
+        self._covered = None
+        self._osm_key = None
 
     def _no_fetch(self, *args):
         self.missing += 1
@@ -136,12 +143,117 @@ class World:
             tmp.replace(path)
         return data, kind
 
-    def layers_json(self) -> dict:
+    def cities(self) -> list[str]:
+        """保存してある PLATEAU の建物(市区町村ごとのフォルダの名前)。"""
         root = self.cache / "plateau"
-        cities = sorted(p.name for p in root.iterdir() if (p / "tileset.json").is_file()) if root.is_dir() else []
-        return {"plateau": cities, "imagery": {k: {"min_zoom": v["min_zoom"], "max_zoom": v["max_zoom"]} for k, v in self.cfg["imagery"].items()},
+        return sorted(p.name for p in root.iterdir() if (p / "tileset.json").is_file()) if root.is_dir() else []
+
+    def covered(self):
+        """PLATEAU の建物がある範囲(市区町村の境界を合わせた形)。ここでは OpenStreetMap の建物を描かない。"""
+        import shapely
+
+        if self._covered is None:
+            shapes = []
+            for city in self.cities():
+                name = (self.cfg["plateau"].get("areas") or {}).get(city)
+                found = ob.load_boundaries(self.osm_db, name) if name else []
+                if len(found) > 1:                                     # 同じ名前の市区町村が複数ある: 建物の範囲に近いものを選ぶ
+                    region = json.loads((self.cache / "plateau" / city / "tileset.json").read_text(encoding="utf-8"))["root"]["boundingVolume"].get("region")
+                    if region:
+                        mid = shapely.Point(np.degrees((region[0] + region[2]) / 2), np.degrees((region[1] + region[3]) / 2))
+                        found = [min(found, key=lambda g: g.distance(mid))]
+                shapes += found
+            self._covered = shapely.union_all(shapes) if shapes else shapely.Polygon()
+            shapely.prepare(self._covered)
+        return self._covered
+
+    def roof_sampler(self, x: int, y: int):
+        """ズーム 15 のタイル (x, y) の空中写真から、建物の輪郭の中の色の中央値を返す関数。写真がそろわなければ None。"""
+        from PIL import Image
+        import shapely
+
+        osm = self.cfg.get("osm") or {}
+        layer, z = osm.get("roof_layer"), osm.get("roof_zoom", 17)
+        if not layer:
+            return None
+        k = 2 ** (z - ob.ZOOM)
+        size = k * tr.TILE
+        photo = np.zeros((size, size, 3), np.uint8)
+        for j in range(k):
+            for i in range(k):
+                got = self.image(layer, z, x * k + i, y * k + j)
+                if got is None:
+                    return None
+                photo[j * tr.TILE:(j + 1) * tr.TILE, i * tr.TILE:(i + 1) * tr.TILE] = np.asarray(Image.open(io.BytesIO(got[0])).convert("RGB"))
+        n = 2.0**ob.ZOOM
+
+        def pixel(lon, lat):
+            fx = ((np.asarray(lon) + 180.0) / 360.0 * n - x) * size
+            fy = ((1.0 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2.0 * n - y) * size
+            return fx, fy
+
+        def color(poly) -> np.ndarray | None:
+            w, s_, e, n_ = poly.bounds
+            (c0, c1), (r0, r1) = pixel(np.array([w, e]), np.array([n_, s_]))
+            c0, c1, r0, r1 = int(np.floor(c0)), int(np.ceil(c1)), int(np.floor(r0)), int(np.ceil(r1))
+            if c0 < 0 or r0 < 0 or c1 > size or r1 > size or c1 <= c0 or r1 <= r0:      # タイルの外にはみ出す建物は、代表点の色
+                p = poly.representative_point()
+                cx, cy = pixel(p.x, p.y)
+                cx, cy = int(np.clip(cx, 0, size - 1)), int(np.clip(cy, 0, size - 1))
+                return photo[cy, cx] / 255.0
+            cols, rows = np.meshgrid(np.arange(c0, c1) + 0.5, np.arange(r0, r1) + 0.5)
+            lon = (cols / size + x) / n * 360.0 - 180.0
+            lat = np.degrees(np.arctan(np.sinh(np.pi * (1.0 - 2.0 * (rows / size + y) / n))))
+            inside = shapely.contains_xy(poly, lon, lat)
+            if inside.sum() < 4:
+                p = poly.representative_point()
+                cx, cy = pixel(p.x, p.y)
+                return photo[int(np.clip(cy, 0, size - 1)), int(np.clip(cx, 0, size - 1))] / 255.0
+            return np.median(photo[r0:r1, c0:c1][inside], axis=0) / 255.0
+
+        return color
+
+    def osm_tile(self, x: int, y: int) -> bytes | None:
+        """OpenStreetMap の建物を押し出した形(glTF)。ズーム 15 のタイルごと。建物が無ければ None。"""
+        if not self.osm_db.is_file():
+            return None
+        if self._osm_key is None:                                      # 元のデータや決め方が変わったら、作り直す
+            self._osm_key = f"v{OSM_VERSION}_{int(self.osm_db.stat().st_mtime)}_{'-'.join(self.cities()) or 'none'}"
+        path = self.cache / "osm_glb" / self._osm_key / str(x) / f"{y}.glb"
+        if path.is_file():
+            return path.read_bytes()
+        if path.with_suffix(".none").is_file():
+            return None
+        covered = self.covered()
+        items = [b for b in ob.load_tile(self.osm_db, x, y) if covered.is_empty or not covered.contains(b[2].representative_point())]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        mesh = None
+        if items:
+            h = self.dem(ob.ZOOM, x, y)
+
+            def ground(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
+                n = 2.0**ob.ZOOM
+                fx = (lon + 180.0) / 360.0 * n
+                fy = (1.0 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2.0 * n
+                col = np.clip(((fx - x) * tr.TILE).astype(int), 0, tr.TILE - 1)
+                row = np.clip(((fy - y) * tr.TILE).astype(int), 0, tr.TILE - 1)
+                return h[row, col]
+
+            mesh = ob.tile_mesh(items, tr.tile_to_lonlat(x + 0.5, y + 0.5, ob.ZOOM), ground, self.roof_sampler(x, y))
+        if mesh is None:
+            path.with_suffix(".none").touch()
+            return None
+        data = ob.glb(mesh)
+        tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
+        tmp.write_bytes(data)
+        tmp.replace(path)
+        return data
+
+    def layers_json(self) -> dict:
+        osm = self.osm_db.is_file()
+        return {"plateau": self.cities(), "osm": {"zoom": ob.ZOOM} if osm else None, "imagery": {k: {"min_zoom": v["min_zoom"], "max_zoom": v["max_zoom"]} for k, v in self.cfg["imagery"].items()},
                 "terrain": {"min_zoom": self.min_zoom, "max_zoom": self.cfg["terrain"]["max_zoom"], "grid": GRID, "bounds": list(JAPAN)},
-                "credits": [tr.ATTRIBUTION, "ジオイド2011(国土地理院)", "地理院タイル(https://maps.gsi.go.jp/development/ichiran.html)", plateau.ATTRIBUTION + " を加工して作成"],
+                "credits": [tr.ATTRIBUTION, "ジオイド2011(国土地理院)", "地理院タイル(https://maps.gsi.go.jp/development/ichiran.html)", plateau.ATTRIBUTION + " を加工して作成", *([ob.ATTRIBUTION] if osm else [])],
                 "offline": self.offline, "missing": self.missing}
 
 
@@ -183,6 +295,9 @@ def make_handler(world: World):
                 if parts[0] == "img" and len(parts) == 5:
                     got = world.image(parts[1], int(parts[2]), int(parts[3]), int(parts[4].split(".")[0]))
                     return self.send(b"", "text/plain", 404) if got is None else self.send(*got)
+                if parts[0] == "osm" and len(parts) == 4 and int(parts[1]) == ob.ZOOM:
+                    data = world.osm_tile(int(parts[2]), int(parts[3].split(".")[0]))
+                    return self.send(b"", "model/gltf-binary", 204) if data is None else self.send(data, "model/gltf-binary", cache=True)
                 if parts[0] == "cesium":
                     return self.file(CESIUM, "/".join(parts[1:]))
                 if parts[0] == "plateau":
@@ -203,6 +318,7 @@ def make_handler(world: World):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8137)
+    ap.add_argument("--host", default="127.0.0.1", help="待ち受ける宛先。0.0.0.0 にすると、同じ LAN のほかの機器からも開ける(家の中の LAN だけで使う)")
     ap.add_argument("--offline", action="store_true", help="通信しない。保存していないデータは 503 を返す")
     args = ap.parse_args()
     cfg = yaml.safe_load((HERE / "config" / "default.yaml").read_text(encoding="utf-8"))
@@ -210,8 +326,8 @@ def main() -> None:
         raise SystemExit("CesiumJS が無い。viewer フォルダで npm install を実行する")
     ThreadingHTTPServer.request_queue_size = 256      # 同時に届く要求を取りこぼさない
     ThreadingHTTPServer.daemon_threads = True
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(World(cfg, args.offline)))
-    print(f"http://127.0.0.1:{args.port}/  ({'通信しない' if args.offline else '足りないデータは取りに行く'})", flush=True)
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(World(cfg, args.offline)))
+    print(f"http://{args.host}:{args.port}/  ({'通信しない' if args.offline else '足りないデータは取りに行く'})", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

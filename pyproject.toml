@@ -14,7 +14,7 @@ dependencies = ["numpy", "scipy", "matplotlib", "pyyaml"]
 dev = ["pytest"]
 upload = ["google-api-python-client", "google-auth-oauthlib"]
 osm = ["osmium", "shapely"]
-geo = ["pillow", "pyproj"]
+geo = ["pillow", "pyproj", "osmium", "shapely"]
 
 [tool.setuptools.packages.find]
 include = ["common*"]

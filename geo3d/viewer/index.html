@@ -28,6 +28,8 @@
 // 画面の指定は URL で与える(動画の書き出しでも同じ指定を使う)。
 //   lon, lat, alt: 見る点の経度・緯度・高さ [m]   range: 見る点からカメラまでの距離 [m]
 //   heading: 見る向き [度。0 = 北向き、90 = 東向き]   pitch: 見下ろす角度 [度。−90 = 真下]
+//   facade: 0 で壁の窓の模様を消す
+//   osm: 0 で OpenStreetMap の建物を消す   osmrange: 見る点から OpenStreetMap の建物を出す半径 [m]
 //   imagery: pale / photo   shade, buildings, ui: 0 で消す   time: 太陽の位置を決める時刻(ISO 8601)
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
@@ -80,6 +82,93 @@ window.__ready = false;
     tilesets.push(ts);
   }
 
+  // 壁の模様(窓)。絵(テクスチャ)は持たず、計算で描く。遠くでは模様をならして、ちらつきを防ぐ。facade=0 で消す。
+  const WINDOW = `
+    vec3 windows(vec3 base, vec2 uv, float columns) {
+      float fy = fract(uv.y / 3.0);                                   // 1 階 3 m
+      float fx = fract(uv.x / 2.4);                                   // 窓の並びは 2.4 m ごと
+      float across = mix(1.0, step(0.18, fx) * step(fx, 0.82), columns);
+      float pane = step(0.30, fy) * step(fy, 0.78) * across * step(0.0, uv.y);
+      float mean = 0.48 * mix(1.0, 0.64, columns);
+      float fade = clamp(1.0 - max(fwidth(uv.x) / 1.0, fwidth(uv.y) / 1.2), 0.0, 1.0);
+      return mix(base, vec3(0.17, 0.21, 0.27), 0.72 * mix(mean, pane, fade));
+    }`;
+  const osmFacade = !flag("facade") ? undefined : new Cesium.CustomShader({
+    fragmentShaderText: WINDOW + `
+    void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+      vec2 uv = fsInput.attributes.texCoord_0;                        // (壁に沿った長さ, 底からの高さ) [m]。屋根は負
+      if (uv.x >= 0.0) material.diffuse = windows(material.diffuse, uv, 1.0);
+    }`,
+  });
+  // PLATEAU の箱には壁に沿った座標が無いので、高さだけで決まる横長の窓(帯)にする。高さは、視点からの相対の位置 + 視点の高さで求める。
+  const plateauFacade = !flag("facade") ? undefined : new Cesium.CustomShader({
+    fragmentShaderText: WINDOW + `
+    void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+      vec3 up = normalize(czm_viewRotation * normalize(czm_viewerPositionWC));
+      float steep = abs(dot(normalize(fsInput.attributes.normalEC), up));
+      material.diffuse *= vec3(0.86, 0.86, 0.84);
+      if (steep < 0.3) {
+        float h = dot(fsInput.attributes.positionEC, up) + czm_eyeHeight;
+        material.diffuse = windows(material.diffuse, vec2(0.0, h), 0.0);
+      } else {
+        material.diffuse *= 0.8;                                      // 屋根は少し暗く
+      }
+    }`,
+  });
+  tilesets.forEach((t) => { if (plateauFacade) t.customShader = plateauFacade; });
+
+  // OpenStreetMap の建物。見ている点のまわりのタイル(ズーム 15)を読み込み、離れたら消す。
+  const osm = { tiles: new Map(), pending: 0, show: flag("buildings") && flag("osm") && !!info.osm, stamp: 0 };
+  const osmRange = num("osmrange", 4000);            // 見ている点から、建物を出す半径 [m]
+  const osmTileLonLat = (x, y, z) => [x / 2 ** z * 360 - 180, Cesium.Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))))];
+  async function osmLoad(key, x, y, z) {
+    osm.pending += 1;
+    try {
+      const res = await fetch(`/osm/${z}/${x}/${y}.glb`);
+      if (res.status !== 200) return;
+      await res.arrayBuffer();
+      const [lon, lat] = osmTileLonLat(x + 0.5, y + 0.5, z);
+      const model = await Cesium.Model.fromGltfAsync({
+        url: `/osm/${z}/${x}/${y}.glb`,               // 中身を直に渡すと、Cesium の中の保存場所でタイルどうしが混ざる。URL で渡す
+        modelMatrix: Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lon, lat, 0)),
+        forwardAxis: Cesium.Axis.X,                  // 既定では glTF の +Z を前として向きを回される。回さず、(東, 上, −北) のまま置く
+        show: osm.show,
+        customShader: osmFacade,
+      });
+      if (!osm.tiles.has(key)) return;               // 読んでいるあいだに要らなくなった
+      viewer.scene.primitives.add(model);
+      osm.tiles.set(key, model);
+    } finally { osm.pending -= 1; }
+  }
+  function osmUpdate() {
+    if (!info.osm || !osm.show) return;
+    const z = info.osm.zoom, c = viewer.canvas;
+    const hit = viewer.camera.pickEllipsoid(new Cesium.Cartesian2(c.clientWidth / 2, c.clientHeight / 2));
+    const carto = Cesium.Cartographic.fromCartesian(hit || viewer.camera.positionWC);
+    const lon = Cesium.Math.toDegrees(carto.longitude), lat = Cesium.Math.toDegrees(carto.latitude);
+    const n = 2 ** z, fx = (lon + 180) / 360 * n, fy = (1 - Math.asinh(Math.tan(carto.latitude)) / Math.PI) / 2 * n;
+    const size = 40075017 * Math.cos(carto.latitude) / n, r = osmRange / size;
+    const want = new Set();
+    for (let x = Math.floor(fx - r); x <= Math.floor(fx + r); x++) {
+      for (let y = Math.floor(fy - r); y <= Math.floor(fy + r); y++) {
+        if (Math.hypot(x + 0.5 - fx, y + 0.5 - fy) <= r + 0.71) want.add(`${x}/${y}`);
+      }
+    }
+    for (const [key, model] of osm.tiles) {
+      const [x, y] = key.split("/").map(Number);
+      if (!want.has(key) && Math.hypot(x + 0.5 - fx, y + 0.5 - fy) > 1.5 * r + 0.71) {
+        if (model) viewer.scene.primitives.remove(model);
+        osm.tiles.delete(key);
+      }
+    }
+    for (const key of want) {
+      if (osm.tiles.has(key)) continue;
+      osm.tiles.set(key, null);
+      const [x, y] = key.split("/").map(Number);
+      osmLoad(key, x, y, z).catch((e) => console.error("osm", key, e));
+    }
+  }
+
   const target = Cesium.Cartesian3.fromDegrees(num("lon", 139.7671), num("lat", 35.6812), num("alt", 40));
   viewer.camera.lookAt(target, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(num("heading", 20)), Cesium.Math.toRadians(num("pitch", -30)), num("range", 2500)));
   viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
@@ -98,13 +187,19 @@ window.__ready = false;
   cs.checked = shade.show;
   cb.checked = flag("buildings");
   cs.onchange = () => { shade.show = cs.checked; };
-  cb.onchange = () => { tilesets.forEach((t) => { t.show = cb.checked; }); };
+  cb.onchange = () => {
+    tilesets.forEach((t) => { t.show = cb.checked; });
+    osm.show = cb.checked && flag("osm") && !!info.osm;
+    osm.tiles.forEach((m) => { if (m) m.show = osm.show; });
+  };
   document.getElementById("credits").textContent = info.credits.join("　");
 
   // 読み込みが終わって絵が落ち着いたら、__ready を立てる(書き出しの合図)
   let calm = 0;
   viewer.scene.postRender.addEventListener(() => {
-    const done = viewer.scene.globe.tilesLoaded && tilesets.every((t) => !t.show || t.tilesLoaded);
+    if (++osm.stamp % 20 === 1) osmUpdate();
+    const osmDone = osm.pending === 0 && [...osm.tiles.values()].every((m) => !m || m.ready);
+    const done = viewer.scene.globe.tilesLoaded && tilesets.every((t) => !t.show || t.tilesLoaded) && osmDone;
     calm = done ? calm + 1 : 0;
     window.__ready = calm > 30;
     document.getElementById("state").textContent = window.__ready ? "読み込み済み" : "読み込み中…";

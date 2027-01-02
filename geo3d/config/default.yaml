@@ -26,6 +26,15 @@ imagery:
 # PLATEAU の建物(3D Tiles)。配信の指定の書き方は sources.md。保存するのは 3D のモデルだけ。
 plateau:
   specs: [13101-bldg-lod1-latest]          # 千代田区の箱型の建物(試作用)
+  # PLATEAU の建物がある市区町村の名前(OpenStreetMap の境界の名前)。この中では OpenStreetMap の建物を描かない。
+  areas:
+    13101-bldg-lod1-latest: 千代田区
+
+# OpenStreetMap の建物。.osm.pbf は Geofabrik の切り出しを自分で取ってきて置く(build_osm.py で 1 回だけ抜き出す)。
+osm:
+  pbf: ../themes/006_no-signal-cycling/data/kanto-latest.osm.pbf     # テーマ006 で取った関東の切り出しを使い回している
+  roof_layer: photo        # 屋根の色を拾う地面の絵(imagery の名前)。空にすると、色は建物ごとの灰色
+  roof_zoom: 17            # 色を拾う写真のズーム(東京で 1 画素 約 1 m)
 
 # 動作確認に使う範囲(経度・緯度)。富士山のまわり。
 check:

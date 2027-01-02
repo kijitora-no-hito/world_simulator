@@ -9,6 +9,7 @@ r"""3D 地図を手元で見るためのサーバー。ブラウザ(CesiumJS)へ
     /shade/{z}/{x}/{y}.png    地形の陰影(標高から計算した、半透明の白黒の画像)
     /img/{層}/{z}/{x}/{y}     地面の絵(国土地理院の地図タイル。層は config の imagery)
     /plateau/…                PLATEAU の建物(fetch_plateau.py で保存した 3D Tiles)
+    /trees/15/{x}/{y}.glb     木(空中写真の緑と OpenStreetMap の緑地・木から置いたもの。無いタイルは 204)
     /osm/15/{x}/{y}.glb       OpenStreetMap の建物(build_osm.py で抜き出したものを押し出した形。無いタイルは 204)
     /layers.json              保存してある建物の一覧と、出典の表示
 
@@ -32,6 +33,8 @@ import numpy as np
 import yaml
 
 from common.geo import osm_buildings as ob
+from common.geo import osm_features as of
+from common.geo import vegetation as veg
 from common.geo import plateau
 from common.geo import terrain as tr
 from common.geo.geoid import Geoid
@@ -39,6 +42,7 @@ from common.geo.geoid import Geoid
 HERE = Path(__file__).resolve().parent
 CESIUM = HERE / "viewer" / "node_modules" / "cesium" / "Build" / "Cesium"
 JAPAN = (122.0, 20.0, 154.0, 46.0)          # 地形と地面の絵を出す範囲(西, 南, 東, 北)
+TREES_VERSION = 6                           # 木の置き方・形を変えたら上げる
 OSM_VERSION = 2                             # 建物の形の作り方を変えたら上げる(保存した形を作り直す)
 GRID = 65                                   # 画面へ渡す地形の格子の点の数(1 辺)。細かい起伏は、より細かいズームのタイルで出す
 
@@ -65,6 +69,8 @@ class World:
         self.osm_db = self.cache / "osm" / "buildings.sqlite"
         self._covered = None
         self._osm_key = None
+        self.features_db = self.cache / "osm" / "features.sqlite"
+        self._trees_key = None
 
     def _no_fetch(self, *args):
         self.missing += 1
@@ -167,10 +173,9 @@ class World:
             shapely.prepare(self._covered)
         return self._covered
 
-    def roof_sampler(self, x: int, y: int):
-        """ズーム 15 のタイル (x, y) の空中写真から、建物の輪郭の中の色の中央値を返す関数。写真がそろわなければ None。"""
+    def photo(self, x: int, y: int) -> np.ndarray | None:
+        """ズーム 15 のタイル (x, y) の空中写真(config の osm.roof_zoom の細かさ。RGB、uint8)。写真がそろわなければ None。"""
         from PIL import Image
-        import shapely
 
         osm = self.cfg.get("osm") or {}
         layer, z = osm.get("roof_layer"), osm.get("roof_zoom", 17)
@@ -185,6 +190,122 @@ class World:
                 if got is None:
                     return None
                 photo[j * tr.TILE:(j + 1) * tr.TILE, i * tr.TILE:(i + 1) * tr.TILE] = np.asarray(Image.open(io.BytesIO(got[0])).convert("RGB"))
+        return photo
+
+    def trees_tile(self, x: int, y: int) -> bytes | None:
+        """木を置いた形(glTF)。ズーム 15 のタイルごと。木が無い・写真が無いタイルは None。"""
+        from PIL import Image, ImageDraw
+
+        if not self.features_db.is_file():
+            return None
+        if self._trees_key is None:
+            self._trees_key = f"v{TREES_VERSION}_{int(self.features_db.stat().st_mtime)}"
+        path = self.cache / "trees_glb" / self._trees_key / str(x) / f"{y}.glb"
+        if path.is_file():
+            return path.read_bytes()
+        if path.with_suffix(".none").is_file():
+            return None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        photo = self.photo(x, y)
+        mesh = None
+        if photo is not None:
+            size = photo.shape[0]
+            n = 2.0**ob.ZOOM
+            west, north = tr.tile_to_lonlat(x, y, ob.ZOOM)
+            east, south = tr.tile_to_lonlat(x + 1, y + 1, ob.ZOOM)
+            origin = tr.tile_to_lonlat(x + 0.5, y + 0.5, ob.ZOOM)
+            kx, ky = ob.local_scale(origin[1])
+            cell_m = (east - west) * kx / size
+
+            def pixels(coords) -> np.ndarray:
+                c = np.asarray(coords, float)
+                fx = ((c[:, 0] + 180.0) / 360.0 * n - x) * size
+                fy = ((1.0 - np.arcsinh(np.tan(np.radians(c[:, 1]))) / np.pi) / 2.0 * n - y) * size
+                return np.column_stack([fx, fy])
+
+            def polygons(geom):
+                for g in getattr(geom, "geoms", [geom]):
+                    if g.geom_type == "Polygon" and not g.is_empty:
+                        yield g
+                    elif hasattr(g, "geoms"):
+                        yield from polygons(g)
+
+            def lines(geom):
+                for g in getattr(geom, "geoms", [geom]):
+                    if g.geom_type == "LineString" and len(g.coords) >= 2:
+                        yield g
+                    elif hasattr(g, "geoms"):
+                        yield from lines(g)
+
+            def fill(draw, geom, value) -> None:
+                for poly in polygons(geom):
+                    draw.polygon([tuple(p) for p in pixels(poly.exterior.coords)], fill=value)
+
+            feats = of.load_tile(self.features_db, x, y)
+            cls_img = Image.new("L", (size, size), 0)
+            draw = ImageDraw.Draw(cls_img)
+            leaf_img = Image.new("L", (size, size), 0)                               # 針葉樹の確率 × 100 + 1(0 は分からない)
+            leaf_draw = ImageDraw.Draw(leaf_img)
+            order = {veg.OPEN: 0, veg.PARK: 1, veg.SCRUB: 2, veg.FOREST: 3}          # 重なる所は、あとに描いた分類が勝つ
+            for _, tags, geom in sorted(feats["green"], key=lambda f: order.get(veg.land_class(f[1]), -1)):
+                c = veg.land_class(tags)
+                if c:
+                    fill(draw, geom, c)
+                if tags.get("leaf_type") in veg.LEAF_TYPE_P:
+                    fill(leaf_draw, geom, int(round(veg.LEAF_TYPE_P[tags["leaf_type"]] * 100)) + 1)
+            block_img = Image.new("L", (size, size), 0)
+            draw = ImageDraw.Draw(block_img)
+            for _, _, geom in feats["water"]:
+                fill(draw, geom, 1)
+            for dx in (-1, 0, 1):                                                    # 建物(縁をまたぐものがあるので、隣のタイルのぶんも)
+                for dy in (-1, 0, 1):
+                    for _, _, geom in (ob.load_tile(self.osm_db, x + dx, y + dy) if self.osm_db.is_file() else []):
+                        fill(draw, geom, 1)
+            rows, hedges = [], []
+            for _, tags, geom in feats["line"]:
+                kind = of.line_kind(tags)
+                for line in lines(geom):
+                    px = pixels(line.coords)
+                    if kind == "tree_row":
+                        rows.append((px, tags))
+                    elif kind == "hedge":
+                        hedges.append(px)
+                    elif kind and not of.is_underground(tags):                        # 道路・線路・水路には木を置かない(橋の上も)
+                        width = of.line_width(tags)
+                        if (kind == "foot" and width <= 3.0) or (kind == "water" and width < 2.0):
+                            continue
+                        scale = 0.8 if kind in ("rail", "foot") else 1.0 if kind == "water" else 0.9
+                        draw.line([tuple(p) for p in px], fill=1, width=max(int(round(width * scale / cell_m)), 1))
+            fixed = [(*pixels([(g.x, g.y)])[0], tags) for _, tags, g in feats["tree"]]
+            dem = self.dem(ob.ZOOM, x, y)
+            lift = np.ascontiguousarray(np.kron(dem, np.ones((size // tr.TILE, size // tr.TILE), np.float32)))
+            rng = np.random.default_rng(0x5EED + x * 100003 + y)
+            trees = veg.place_trees(photo.astype(np.float32) / 255.0, cell_m, np.asarray(cls_img), np.asarray(block_img) > 0, rng,
+                                    fixed=fixed, rows=rows, hedges=hedges, elevation=lift,
+                                    leaf=np.where(np.asarray(leaf_img) > 0, (np.asarray(leaf_img, np.float32) - 1.0) / 100.0, np.nan))
+            if len(trees):
+                lon = (trees.x / size + x) / n * 360.0 - 180.0
+                lat = np.degrees(np.arctan(np.sinh(np.pi * (1.0 - 2.0 * (trees.y / size + y) / n))))
+                base = lift[np.clip(trees.y.astype(int), 0, size - 1), np.clip(trees.x.astype(int), 0, size - 1)] - 0.2
+                mesh = veg.trees_mesh((lon - origin[0]) * kx, (lat - origin[1]) * ky, base, trees, rng=rng)
+        if mesh is None:
+            path.with_suffix(".none").touch()
+            return None
+        data = ob.glb(mesh)
+        tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
+        tmp.write_bytes(data)
+        tmp.replace(path)
+        return data
+
+    def roof_sampler(self, x: int, y: int):
+        """ズーム 15 のタイル (x, y) の空中写真から、建物の輪郭の中の色の中央値を返す関数。写真がそろわなければ None。"""
+        from PIL import Image
+        import shapely
+
+        photo = self.photo(x, y)
+        if photo is None:
+            return None
+        size = photo.shape[0]
         n = 2.0**ob.ZOOM
 
         def pixel(lon, lat):
@@ -251,7 +372,7 @@ class World:
 
     def layers_json(self) -> dict:
         osm = self.osm_db.is_file()
-        return {"plateau": self.cities(), "osm": {"zoom": ob.ZOOM} if osm else None, "imagery": {k: {"min_zoom": v["min_zoom"], "max_zoom": v["max_zoom"]} for k, v in self.cfg["imagery"].items()},
+        return {"plateau": self.cities(), "osm": {"zoom": ob.ZOOM} if osm else None, "trees": {"zoom": ob.ZOOM} if self.features_db.is_file() else None, "imagery": {k: {"min_zoom": v["min_zoom"], "max_zoom": v["max_zoom"]} for k, v in self.cfg["imagery"].items()},
                 "terrain": {"min_zoom": self.min_zoom, "max_zoom": self.cfg["terrain"]["max_zoom"], "grid": GRID, "bounds": list(JAPAN)},
                 "credits": [tr.ATTRIBUTION, "ジオイド2011(国土地理院)", "地理院タイル(https://maps.gsi.go.jp/development/ichiran.html)", plateau.ATTRIBUTION + " を加工して作成", *([ob.ATTRIBUTION] if osm else [])],
                 "offline": self.offline, "missing": self.missing}
@@ -295,8 +416,8 @@ def make_handler(world: World):
                 if parts[0] == "img" and len(parts) == 5:
                     got = world.image(parts[1], int(parts[2]), int(parts[3]), int(parts[4].split(".")[0]))
                     return self.send(b"", "text/plain", 404) if got is None else self.send(*got)
-                if parts[0] == "osm" and len(parts) == 4 and int(parts[1]) == ob.ZOOM:
-                    data = world.osm_tile(int(parts[2]), int(parts[3].split(".")[0]))
+                if parts[0] in ("osm", "trees") and len(parts) == 4 and int(parts[1]) == ob.ZOOM:
+                    data = (world.osm_tile if parts[0] == "osm" else world.trees_tile)(int(parts[2]), int(parts[3].split(".")[0]))
                     return self.send(b"", "model/gltf-binary", 204) if data is None else self.send(data, "model/gltf-binary", cache=True)
                 if parts[0] == "cesium":
                     return self.file(CESIUM, "/".join(parts[1:]))

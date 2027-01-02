@@ -1,0 +1,14 @@
+# カメラの道筋の例: 東京駅へ、回り込みながら寄る。
+# 見る点(lon, lat, alt [m])と、そこからの距離 range [m]・向き heading [度。0 = 北向き]・見下ろす角度 pitch [度] を、時刻 t [秒] ごとに書く。
+name: tokyo_station
+size: [1920, 1080]
+fps: 30
+ease: true               # 全体の始めと終わりをゆっくりにする
+view:                    # 表示の指定(viewer/index.html の URL の指定と同じ)
+  imagery: photo
+  time: "2027-01-01T03:00:00Z"     # 太陽の位置を決める時刻(日本時間の正午)
+  osmrange: 4000
+keys:
+  - {t: 0, lon: 139.7671, lat: 35.6812, alt: 40, range: 6000, heading: 0, pitch: -40}
+  - {t: 4, lon: 139.7671, lat: 35.6812, alt: 40, range: 3000, heading: 25, pitch: -30}
+  - {t: 8, lon: 139.7671, lat: 35.6812, alt: 40, range: 1600, heading: 60, pitch: -22}

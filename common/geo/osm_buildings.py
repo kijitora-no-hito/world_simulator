@@ -293,8 +293,8 @@ def glb(mesh: dict[str, np.ndarray]) -> bytes:
     normal = np.column_stack([n[:, 0], n[:, 2], -n[:, 1]]).astype("<f4")
     color = np.column_stack([mesh["color"], np.full(len(p), 255, np.uint8)])
     index = mesh["index"].astype("<u4")
-    uv = mesh["uv"].astype("<f4")
-    chunks = [position.tobytes(), normal.tobytes(), color.tobytes(), index.tobytes(), uv.tobytes()]
+    has_uv = "uv" in mesh                                        # 壁の模様の座標(無い形もある)
+    chunks = [position.tobytes(), normal.tobytes(), color.tobytes(), index.tobytes()] + ([mesh["uv"].astype("<f4").tobytes()] if has_uv else [])
     views, offset = [], 0
     for data, target in zip(chunks, (34962, 34962, 34962, 34963, 34962)):
         views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(data), "target": target})
@@ -302,7 +302,7 @@ def glb(mesh: dict[str, np.ndarray]) -> bytes:
     doc = {
         "asset": {"version": "2.0", "generator": "world_simulator geo3d"},
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
-        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "COLOR_0": 2, "TEXCOORD_0": 4}, "indices": 3, "material": 0}]}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "COLOR_0": 2, **({"TEXCOORD_0": 4} if has_uv else {})}, "indices": 3, "material": 0}]}],
         "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 1.0}}],
         "buffers": [{"byteLength": offset}], "bufferViews": views,
         "accessors": [
@@ -310,7 +310,7 @@ def glb(mesh: dict[str, np.ndarray]) -> bytes:
             {"bufferView": 1, "componentType": 5126, "count": len(p), "type": "VEC3"},
             {"bufferView": 2, "componentType": 5121, "count": len(p), "type": "VEC4", "normalized": True},
             {"bufferView": 3, "componentType": 5125, "count": len(index), "type": "SCALAR"},
-            {"bufferView": 4, "componentType": 5126, "count": len(p), "type": "VEC2"},
+            *([{"bufferView": 4, "componentType": 5126, "count": len(p), "type": "VEC2"}] if has_uv else []),
         ],
     }
     text = json.dumps(doc, separators=(",", ":")).encode("utf-8")
